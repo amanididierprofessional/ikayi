@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { BookUser, Cloud, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ const ledgerRoutes: string[] = ["/", "/i-owe", "/settings"];
 let introComplete = false;
 const nativeBuild = import.meta.env["VITE_NATIVE"] === "1";
 const INTRO_DURATION = 1600;
+const INTRO_EXIT_DURATION = 680;
 const GUIDE_DONE = "ikayi-guide-seen";
 type Spotlight = { left: number; top: number; width: number; height: number };
 const GUIDE_STEP = "ikayi-guide-step";
@@ -101,7 +102,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const ready = !checking && count !== undefined;
   useEffect(() => {
     if (!intro || !introLeaving || !ready) return;
-    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : INTRO_EXIT_DURATION;
     const timer = window.setTimeout(() => {
       introComplete = true;
       setIntro(false);
@@ -240,6 +241,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const startup = intro && (
     <div
       className="ikayi-startup"
+      style={{ "--ikayi-intro-exit-duration": `${INTRO_EXIT_DURATION}ms` } as CSSProperties}
       aria-hidden="true"
       data-animate={motionReady || undefined}
       data-leaving={(introLeaving && ready) || undefined}

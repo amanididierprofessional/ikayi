@@ -341,7 +341,7 @@ body:has(.auth-overlay) {
   position: fixed;
   inset: 0;
   z-index: 100;
-  transition: transform 300ms cubic-bezier(.55, .08, .24, 1);
+  transition: transform var(--ikayi-intro-exit-duration) cubic-bezier(.45, 0, .2, 1);
 }
 
 .ikayi-startup[data-leaving] {

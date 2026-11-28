@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.ikayiyange.onboardingtestv6",
-  appName: "Ikayi Test 6",
+  appId: "com.ikayiyange.onboardingtestv7",
+  appName: "Ikayi Test 7",
   webDir: ".output/public",
   backgroundColor: "#D75A1B",
   plugins: {
