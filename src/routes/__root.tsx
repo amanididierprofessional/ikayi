@@ -94,10 +94,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap",
-      },
+      ...(import.meta.env["VITE_NATIVE"] === "1"
+        ? []
+        : [{
+            rel: "stylesheet",
+            href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap",
+          }]),
     ],
   }),
   shellComponent: RootShell,

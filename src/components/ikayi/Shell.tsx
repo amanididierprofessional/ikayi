@@ -32,6 +32,8 @@ import logo from "@/assets/ikayi-logo.png";
 
 const ledgerRoutes: string[] = ["/", "/i-owe", "/settings"];
 let introComplete = false;
+const nativeBuild = import.meta.env["VITE_NATIVE"] === "1";
+const INTRO_DURATION = 1600;
 const GUIDE_DONE = "ikayi-guide-seen";
 type Spotlight = { left: number; top: number; width: number; height: number };
 const GUIDE_STEP = "ikayi-guide-step";
@@ -64,7 +66,8 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     previousTab.current = tabIndex;
   }, [tabIndex]);
-  const [motionReady, setMotionReady] = useState(false);
+  const [motionReady, setMotionReady] = useState(nativeBuild);
+  const startupLogo = useRef<HTMLImageElement>(null);
   const [step, setStep] = useState<number | null>(null);
   const [spotlight, setSpotlight] = useState<Spotlight | null>(null);
   const guidePanel = useRef<HTMLElement>(null);
@@ -85,11 +88,12 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!intro) return;
     setMotionReady(true);
+    // The bundled HTML can start the animation before React hydrates.
+    const elapsed = nativeBuild ? startupLogo.current?.getAnimations?.()[0]?.currentTime : 0;
+    const remaining = Math.max(0, INTRO_DURATION - (typeof elapsed === "number" ? elapsed : 0));
     const timer = window.setTimeout(
-      () => {
-        setIntroLeaving(true);
-      },
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1600,
+      () => setIntroLeaving(true),
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : remaining,
     );
     return () => window.clearTimeout(timer);
   }, [intro]);
@@ -241,7 +245,7 @@ export function Shell({ children }: { children: ReactNode }) {
       data-leaving={(introLeaving && ready) || undefined}
     >
       <div className="ikayi-startup-content">
-        <img src={logo} alt="" className="ikayi-startup-logo" />
+        <img ref={startupLogo} src={logo} alt="" className="ikayi-startup-logo" />
         <h1 className="ikayi-startup-title">Ikayi Yange</h1>
         <p className="ikayi-startup-description">Bika amadeni n’inguzanyo bitakugoye</p>
       </div>
