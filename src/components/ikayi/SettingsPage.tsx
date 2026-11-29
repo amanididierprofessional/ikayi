@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Cloud, CloudOff, LogOut, MessageCircle, Phone, ShieldCheck, Trash2 } from "lucide-react";
+import { BadgeCheck, Cloud, CloudOff, LogOut, MessageCircle, Phone, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,7 +8,8 @@ import { clearDevice } from "@/lib/credit-db";
 import { useI18n } from "@/lib/i18n";
 import { isLoggedIn, signOutLocal } from "@/lib/auth";
 import { fullSync } from "@/lib/sync";
-import { supabaseConfigured } from "@/lib/supabase";
+import { AuthCard } from "./AuthCard";
+import { canSync, readSyncPlan, SYNC_PRICE_RWF, type SyncPlan } from "@/lib/sync-plan";
 import { useConnectivity } from "@/hooks/use-connectivity";
 
 const LAST_SYNC_KEY = "ikayi-last-sync-at";
@@ -46,6 +47,8 @@ export function SettingsPage() {
   const rw = lang === "rw";
   const online = useConnectivity();
   const [authed, setAuthed] = useState(false);
+  const [plan, setPlan] = useState<SyncPlan | null>(null);
+  const [syncScreen, setSyncScreen] = useState<"offer" | "auth" | "registered" | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<number | null>(null);
   const [reset, setReset] = useState(false);
@@ -57,17 +60,33 @@ export function SettingsPage() {
     setLastSync(readLastSync());
   }, []);
 
+  useEffect(() => {
+    if (!online) return;
+    let cancelled = false;
+    const refresh = () => void readSyncPlan().then((result) => {
+      if (!cancelled) setPlan(result);
+    });
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [online, authed]);
+
   const doSync = useCallback(async () => {
-    if (!supabaseConfigured) {
-      toast.error(rw ? "Cloud ntateguye" : "Cloud not configured");
-      return;
-    }
     if (!navigator.onLine) {
       toast.error(rw ? "Nta murandasi" : "You are offline");
       return;
     }
     setSyncing(true);
     try {
+      const current = await readSyncPlan();
+      setPlan(current);
+      if (!canSync(current)) {
+        setSyncScreen("offer");
+        return;
+      }
       const res = await fullSync();
       if (!res.ok) {
         toast.error(rw ? `Sync yananiwe: ${res.reason}` : `Sync failed: ${res.reason}`);
@@ -93,34 +112,50 @@ export function SettingsPage() {
           <h2 className="font-bold">{t("cloudSync")}</h2>
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
-          {online
-            ? rw
-              ? "Uri online. Sync ishyira amakuru yawe mu cloud."
-              : "You are online. Sync uploads and downloads your credit book."
-            : rw
-              ? "Nta murandasi. Amakuru agumana kuri iyi telefone."
-              : "Offline. Data stays on this phone until you sync."}
+          {rw
+            ? `Guhuza amakuru kuri murandasi ni ${SYNC_PRICE_RWF} RWF ku kwezi. Gukoresha Ikayi kuri iyi telefone ni ubuntu.`
+            : `Online sync costs ${SYNC_PRICE_RWF} RWF per month. Using Ikayi on this phone is free.`}
         </p>
-        <label htmlFor="ikayi-auto-sync" className="mb-3 flex cursor-pointer select-none items-center gap-3 text-sm">
-          <Checkbox
-            id="ikayi-auto-sync"
-            checked={autoSync}
-            className="h-5 w-5 rounded-full"
-            onCheckedChange={(checked) => {
-              const on = checked === true;
-              setAutoSync(on);
-              try {
-                localStorage.setItem(AUTO_SYNC_KEY, on ? "auto" : "manual");
-              } catch {
-                setAutoSync(readAutoSync());
-                toast.error(rw ? "Ihitamo ntiryabitswe" : "Could not save this setting");
-              }
-            }}
-          />
-          {t("autoSync")}
-        </label>
-        <p className="mb-3 pl-6 text-xs leading-relaxed text-muted-foreground">{t("autoSyncHint")}</p>
-        <Button className="h-12 w-full rounded-full" disabled={syncing || !online} onClick={() => void doSync()}>
+        {plan?.status === "renew-soon" && (
+          <p className="mb-3 text-sm">{rw ? "Igihe cyo kongera kwishyura kiregereje." : "Your sync subscription is due within three days."}</p>
+        )}
+        {plan?.status === "grace" && (
+          <p className="mb-3 text-sm">{rw ? "Ntabwo wishyuye uku kwezi. Ufite iminsi ibiri y'inyongera." : "This month’s payment is overdue. Sync stays available during the two-day grace period."}</p>
+        )}
+        {plan?.status === "expired" && (
+          <p className="mb-3 text-sm">{rw ? "Guhuza amakuru byahagaze. Ushobora gukomeza gukoresha Ikayi kuri iyi telefone." : "Online sync is paused. You can still use Ikayi on this phone."}</p>
+        )}
+        {plan && canSync(plan) && (
+          <>
+            <label htmlFor="ikayi-auto-sync" className="mb-3 flex cursor-pointer select-none items-center gap-3 text-sm">
+              <Checkbox
+                id="ikayi-auto-sync"
+                checked={autoSync}
+                className="h-5 w-5 rounded-full"
+                onCheckedChange={(checked) => {
+                  const on = checked === true;
+                  setAutoSync(on);
+                  try {
+                    localStorage.setItem(AUTO_SYNC_KEY, on ? "auto" : "manual");
+                  } catch {
+                    setAutoSync(readAutoSync());
+                    toast.error(rw ? "Ihitamo ntiryabitswe" : "Could not save this setting");
+                  }
+                }}
+              />
+              {t("autoSync")}
+            </label>
+            <p className="mb-3 pl-6 text-xs leading-relaxed text-muted-foreground">{t("autoSyncHint")}</p>
+          </>
+        )}
+        <Button
+          className="h-12 w-full rounded-full"
+          disabled={syncing}
+          onClick={() => {
+            if (plan && canSync(plan)) void doSync();
+            else setSyncScreen("offer");
+          }}
+        >
           {syncing ? (rw ? "Birimo…" : "Syncing…") : t("syncNow")}
         </Button>
         {lastSync ? (
@@ -173,6 +208,64 @@ export function SettingsPage() {
         <ShieldCheck className="size-3.5" />
         Ikayi · {rw ? "Ikayi y'amadeni" : "Your credit book"}
       </p>
+
+      {syncScreen === "auth" && (
+        <AuthCard
+          onContinueOnPhone={() => setSyncScreen(null)}
+          onAuthed={(registered) => {
+            setAuthed(true);
+            void readSyncPlan().then(setPlan);
+            setSyncScreen(registered ? "registered" : "offer");
+          }}
+        />
+      )}
+
+      <Drawer
+        open={syncScreen === "offer" || syncScreen === "registered"}
+        onOpenChange={(open) => { if (!open) setSyncScreen(null); }}
+      >
+        <DrawerContent className="mx-auto max-w-md">
+          <DrawerHeader>
+            {syncScreen === "registered" ? (
+              <>
+                <BadgeCheck className="mx-auto size-16 text-primary" aria-hidden="true" />
+                <DrawerTitle>{rw ? "Byaciyemo" : "Success"}</DrawerTitle>
+                <DrawerDescription>{rw ? "Kwiyandikisha byagenze neza" : "Your account is ready."}</DrawerDescription>
+              </>
+            ) : (
+              <>
+                <DrawerTitle>{rw ? "Guhuza amakuru kuri murandasi" : "Online sync"}</DrawerTitle>
+                <DrawerDescription>
+                  {rw ? `${SYNC_PRICE_RWF} RWF ku kwezi` : `${SYNC_PRICE_RWF} RWF per month`}
+                </DrawerDescription>
+              </>
+            )}
+          </DrawerHeader>
+          <div className="space-y-2 px-4 pb-8">
+            {syncScreen === "registered" ? (
+              <Button className="w-full rounded-full" onClick={() => setSyncScreen("offer")}>
+                {rw ? "Komeza" : "Continue"}
+              </Button>
+            ) : plan && canSync(plan) ? (
+              <Button className="w-full rounded-full" onClick={() => {
+                setSyncScreen(null);
+                void doSync();
+              }}>{t("syncNow")}</Button>
+            ) : !authed ? (
+              <Button className="w-full rounded-full" onClick={() => setSyncScreen("auth")}>
+                {rw ? "Injira cyangwa ufungure konti" : "Sign in or create an account"}
+              </Button>
+            ) : (
+              <p className="text-center text-sm text-muted-foreground">
+                {rw ? "Uburyo bwo kwishyura buzaboneka vuba." : "Payments will be available soon."}
+              </p>
+            )}
+            <Button variant="outline" className="w-full rounded-full" onClick={() => setSyncScreen(null)}>
+              {rw ? "Komeza kuri iyi telefone" : "Continue on this phone"}
+            </Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       <Drawer open={reset} onOpenChange={setReset}>
         <DrawerContent className="mx-auto max-w-md">

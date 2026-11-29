@@ -5,6 +5,8 @@
 import { db } from "@/lib/credit-db";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 
+import { canSync, readSyncPlan } from "@/lib/sync-plan";
+
 export type SyncResult = { ok: true } | { ok: false; reason: string };
 
 async function sessionUserId(): Promise<string | null> {
@@ -26,10 +28,13 @@ export async function fullSync(): Promise<SyncResult> {
 
   const push = await pushCredit(userId);
   if (!push.ok) return push;
-  return pullCredit(userId, { force: true });
+  return pullCredit(userId);
 }
 
 export async function pushCredit(userId?: string): Promise<SyncResult> {
+  const plan = await readSyncPlan();
+  if (!canSync(plan)) return { ok: false, reason: plan.status };
+
   const client = await ensureSupabase();
   if (!client || !supabaseConfigured) return { ok: false, reason: "no_cloud" };
   const uid = userId ?? (await sessionUserId());
@@ -89,10 +94,10 @@ export async function pushCredit(userId?: string): Promise<SyncResult> {
   return { ok: true };
 }
 
-export async function pullCredit(
-  userId?: string,
-  opts?: { force?: boolean },
-): Promise<SyncResult> {
+async function pullCredit(userId: string): Promise<SyncResult> {
+  const plan = await readSyncPlan();
+  if (!canSync(plan)) return { ok: false, reason: plan.status };
+
   const client = await ensureSupabase();
   if (!client || !supabaseConfigured) return { ok: false, reason: "no_cloud" };
   const uid = userId ?? (await sessionUserId());
@@ -112,50 +117,7 @@ export async function pullCredit(
   const remoteDebts = debtsRes.data ?? [];
   const remotePays = paymentsRes.data ?? [];
 
-  const localCount =
-    (await db.parties.count()) + (await db.debts.count()) + (await db.payments.count());
-  const shouldReplace = opts?.force || localCount === 0;
-
-  if (shouldReplace) {
-    await db.transaction("rw", db.parties, db.debts, db.payments, async () => {
-      await db.parties.clear();
-      await db.debts.clear();
-      await db.payments.clear();
-      if (remoteParties.length) {
-        await db.parties.bulkPut(
-          remoteParties.map((p: Record<string, unknown>) => ({
-            id: Number(p["local_id"]),
-            name: String(p["name"] ?? ""),
-            phone: String(p["phone"] ?? ""),
-            kind: (p["kind"] === "supplier" ? "supplier" : "customer") as "customer" | "supplier",
-            createdAt: p["created_at"] ? new Date(String(p["created_at"])).getTime() : Date.now(),
-          })),
-        );
-      }
-      if (remoteDebts.length) {
-        await db.debts.bulkPut(
-          remoteDebts.map((d: Record<string, unknown>) => ({
-            id: Number(d["local_id"]),
-            partyId: Number(d["party_local_id"]),
-            amount: Number(d["amount"]),
-            description: String(d["description"] ?? ""),
-            createdAt: d["created_at"] ? new Date(String(d["created_at"])).getTime() : Date.now(),
-            ...(d["due_days"] != null ? { dueDays: Number(d["due_days"]) } : {}),
-          })),
-        );
-      }
-      if (remotePays.length) {
-        await db.payments.bulkPut(
-          remotePays.map((p: Record<string, unknown>) => ({
-            id: Number(p["local_id"]),
-            partyId: Number(p["party_local_id"]),
-            amount: Number(p["amount"]),
-            createdAt: p["created_at"] ? new Date(String(p["created_at"])).getTime() : Date.now(),
-          })),
-        );
-      }
-    });
-  } else {
+  await db.transaction("rw", db.parties, db.debts, db.payments, async () => {
     for (const p of remoteParties) {
       const id = Number((p as { local_id: number }).local_id);
       if (!(await db.parties.get(id))) {
@@ -200,13 +162,13 @@ export async function pullCredit(
         });
       }
     }
-  }
+  });
 
   return { ok: true };
 }
 
 export async function checkRemoteAhead(): Promise<{ ahead: boolean }> {
-  if (!supabaseConfigured || !navigator.onLine) return { ahead: false };
+  if (!supabaseConfigured || !navigator.onLine || !canSync(await readSyncPlan())) return { ahead: false };
   const client = await ensureSupabase();
   if (!client) return { ahead: false };
   const uid = await sessionUserId();

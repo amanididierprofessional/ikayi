@@ -1,10 +1,9 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { expect, it } from "vitest";
-import { db, summarize } from "@/lib/credit-db";
-import { readGuestActions } from "@/lib/guest-ledger";
+import { addPerson, db, summarize } from "@/lib/credit-db";
 
-it("opens an existing offline Android ledger without clearing it or counting old records as actions", async () => {
+it("opens an existing offline Android ledger and permits local saves past the old action limit", async () => {
   const previous = new Dexie(db.name);
   previous.version(2).stores({
     parties: "id,kind,name",
@@ -30,6 +29,7 @@ it("opens an existing offline Android ledger without clearing it or counting old
   await previous.table("debts").bulkAdd(debts);
   await previous.table("payments").bulkAdd(payments);
   await previous.table("settings").put({ key: "existing-setting", value: "preserved" });
+  await previous.table("settings").put({ key: "guest-credit-actions", value: "10" });
   previous.close();
 
   await db.open();
@@ -44,7 +44,8 @@ it("opens an existing offline Android ledger without clearing it or counting old
       [100, 1000],
       [200, 2200],
     ]);
-    expect(await readGuestActions()).toBe(0);
+    await addPerson("New local record", "", "customer", 0, "");
+    expect(await db.parties.count()).toBe(3);
     expect(await db.settings.get("existing-setting")).toEqual({
       key: "existing-setting",
       value: "preserved",

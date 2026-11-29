@@ -24,10 +24,10 @@ type Mode = "login" | "signup" | "forgot" | "newpassword";
 
 export function AuthCard({
   onAuthed,
-  guestLimit = false,
+  onContinueOnPhone,
 }: {
   onAuthed: (isNewAccount?: boolean) => void;
-  guestLimit?: boolean;
+  onContinueOnPhone?: () => void;
 }) {
   const { lang, t } = useI18n();
   const rw = lang === "rw";
@@ -62,7 +62,7 @@ export function AuthCard({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (guestLimit && !navigator.onLine) {
+    if (!navigator.onLine) {
       toast.error("Ukeneye murandasi kugira ngo winjire cyangwa ufungure konti.");
       return;
     }
@@ -329,7 +329,6 @@ export function AuthCard({
                         : "Ikayi Yange · your credit book"}
         </p>
 
-        {guestLimit && <p className="mb-4 rounded-xl bg-accent p-3 text-sm text-accent-foreground">Fungura konti cyangwa winjire kugira ngo ukomeze gukoresha Ikayi Yange no kurinda amakuru yawe. Amakuru yawe ari kuri iyi telefone.</p>}
 
         {ask ? (
           <div className="space-y-4">
@@ -564,6 +563,12 @@ export function AuthCard({
               </button>
             )}
           </form>
+        )}
+
+        {onContinueOnPhone && (
+          <Button variant="outline" className="mt-4 w-full rounded-full" onClick={onContinueOnPhone}>
+            {rw ? "Komeza kuri iyi telefone" : "Continue on this phone"}
+          </Button>
         )}
 
         <p className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
