@@ -193,6 +193,11 @@ export async function downloadCreditReport(kind: PartyKind | "all", lang: "en" |
     if (index > 0) doc.addPage();
     addSectionPages(doc, section, lang, date);
   });
+  const pageCount = doc.getNumberOfPages();
+  for (let page = 1; page <= pageCount; page += 1) {
+    doc.setPage(page);
+    addFooter(doc, page, pageCount);
+  }
 
   const fileName = kind === "all"
     ? `ikayi-yange-credit-report-${today.toISOString().slice(0, 10)}.pdf`
