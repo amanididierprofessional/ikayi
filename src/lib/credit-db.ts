@@ -17,6 +17,16 @@ class CreditDB extends Dexie {
   }
 }
 export const db = new CreditDB();
+
+const CREDIT_ACTIVITY_KEY = "credit-activity-count";
+
+/** Count meaningful credit-book operations locally; no personal data is recorded. */
+export async function recordCreditOperation(): Promise<number> {
+  const row = await db.settings.get(CREDIT_ACTIVITY_KEY);
+  const count = Number(row?.value ?? "0") + 1;
+  await db.settings.put({ key: CREDIT_ACTIVITY_KEY, value: String(count) });
+  return count;
+}
 const id = () => Math.floor(Date.now()*1000+Math.random()*1000);
 export const fmt = (n:number) => `${Math.round(n).toLocaleString('en-US')} RWF`;
 export function summarize(parties:Party[],debts:Entry[],payments:Entry[],now=Date.now()) {
@@ -38,9 +48,9 @@ export async function addPerson(name:string,phone:string,kind:PartyKind,amount:n
   if(!name.trim())throw new Error('Andika izina / Enter a name');
   if(!Number.isFinite(amount)||amount<0)throw new Error('Amafaranga ntabwo ari yo / Invalid amount');
   const partyId=id(); const createdAt=Date.now();
-  await db.transaction('rw',db.parties,db.debts,async()=>{await db.parties.add({id:partyId,name:name.trim(),phone:phone.trim(),kind,createdAt}); if(amount>0)await db.debts.add({id:id(),partyId,amount,description,createdAt,...(dueDays?{dueDays}:{})});});
+  await db.transaction('rw',db.parties,db.debts,async()=>{await db.parties.add({id:partyId,name:name.trim(),phone:phone.trim(),kind,createdAt}); if(amount>0)await db.debts.add({id:id(),partyId,amount,description,createdAt,...(dueDays?{dueDays}:{})});}); await recordCreditOperation();
 }
-export async function addDebt(partyId:number,amount:number,description:string,dueDays?:number) {positive(amount);await db.debts.add({id:id(),partyId,amount,description,createdAt:Date.now(),...(dueDays?{dueDays}:{})});}
-export async function pay(partyId:number,amount:number,date:string) {positive(amount);await db.payments.add({id:id(),partyId,amount,createdAt:new Date(date+'T12:00:00').getTime()});}
-export async function deletePerson(partyId:number) {await db.transaction('rw',db.parties,db.debts,db.payments,async()=>{await db.debts.where('partyId').equals(partyId).delete();await db.payments.where('partyId').equals(partyId).delete();await db.parties.delete(partyId);});}
+export async function addDebt(partyId:number,amount:number,description:string,dueDays?:number) {positive(amount);await db.debts.add({id:id(),partyId,amount,description,createdAt:Date.now(),...(dueDays?{dueDays}:{})});await recordCreditOperation();}
+export async function pay(partyId:number,amount:number,date:string) {positive(amount);await db.payments.add({id:id(),partyId,amount,createdAt:new Date(date+'T12:00:00').getTime()});await recordCreditOperation();}
+export async function deletePerson(partyId:number) {await db.transaction('rw',db.parties,db.debts,db.payments,async()=>{await db.debts.where('partyId').equals(partyId).delete();await db.payments.where('partyId').equals(partyId).delete();await db.parties.delete(partyId);});await recordCreditOperation();}
 export async function clearDevice() {await db.transaction('rw',db.parties,db.debts,db.payments,async()=>{await db.parties.clear();await db.debts.clear();await db.payments.clear();});}
