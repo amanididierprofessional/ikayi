@@ -595,3 +595,11 @@ The GitHub API was queried using the full UTC date range for 1 December 2026. It
 - The earlier navigation iterations briefly experimented with shorter Kinyarwanda labels, then restored the full original labels. The full original Kinyarwanda wording is intentional and should not be shortened without a fresh user request.
 - The user's initial constraint was to preserve the flat navigation and smooth rounded active-page pill, restore the Total Amount card background, add the small right-side illustration, and delay offline confirmation for 30 seconds. Later sizing/accessibility requests raised the Add Person action and adjusted bottom-nav dimensions; these later requests should be followed while retaining the same visual language.
 
+
+### Platform icon rollout — additional commits
+
+- [`75c7695eb985273be23b8561f3d79f321be13dff`](https://github.com/amanididierprofessional/ikayi/commit/75c7695eb985273be23b8561f3d79f321be13dff) — Use the new platform-specific Ikayi app icons in Android builds.
+- [`cad90fac97c7c1672a2f576222b4f0a7ca2c3f6a`](https://github.com/amanididierprofessional/ikayi/commit/cad90fac97c7c1672a2f576222b4f0a7ca2c3f6a) — Use the new Ikayi app mark as the website favicon.
+- [`c06339fd29a4ca0494e6576e7a753e3bc64df00c`](https://github.com/amanididierprofessional/ikayi/commit/c06339fd29a4ca0494e6576e7a753e3bc64df00c) — Use the new transparent Ikayi app mark on authentication.
+- [`1c46959b7a3a4d4eb2088d2bdcd287166b5436eb`](https://github.com/amanididierprofessional/ikayi/commit/1c46959b7a3a4d4eb2088d2bdcd287166b5436eb) — Use the new transparent Ikayi app mark in the app shell.
+
