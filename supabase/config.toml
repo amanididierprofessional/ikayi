@@ -1,0 +1,5 @@
+# Pairing redemption is intentionally unauthenticated at the gateway.
+# The Edge Function validates the create action's bearer token itself and
+# validates redemption using a short-lived, one-time code.
+[functions.device-pairing]
+verify_jwt = false
