@@ -10,6 +10,7 @@ import { isLoggedIn, signOutLocal } from "@/lib/auth";
 import { fullSync } from "@/lib/sync";
 import { supabaseConfigured } from "@/lib/supabase";
 import { useConnectivity } from "@/hooks/use-connectivity";
+import { getCloudBackupAccess, type CloudBackupAccess } from "@/lib/cloud-backup";
 
 const LAST_SYNC_KEY = "ikayi-last-sync-at";
 const AUTO_SYNC_KEY = "ikayi-sync-mode";
@@ -51,9 +52,11 @@ export function SettingsPage() {
   const [reset, setReset] = useState(false);
   const [busy, setBusy] = useState(false);
   const [autoSync, setAutoSync] = useState(readAutoSync);
+  const [backupAccess, setBackupAccess] = useState<CloudBackupAccess | null>(null);
 
   useEffect(() => {
     void isLoggedIn().then(setAuthed);
+    void getCloudBackupAccess().then(setBackupAccess);
     setLastSync(readLastSync());
   }, []);
 
@@ -70,7 +73,7 @@ export function SettingsPage() {
     try {
       const res = await fullSync();
       if (!res.ok) {
-        toast.error(rw ? `Sync yananiwe: ${res.reason}` : `Sync failed: ${res.reason}`);
+        toast.error(res.reason === "backup_not_active" ? (rw ? "Cloud backup ntirafungurwa kuri konti yawe." : "Cloud backup is not active on this account.") : (rw ? `Sync yananiwe: ${res.reason}` : `Sync failed: ${res.reason}`));
         return;
       }
       const now = Date.now();
@@ -101,33 +104,49 @@ export function SettingsPage() {
               ? "Nta murandasi. Amakuru agumana kuri iyi telefone."
               : "Offline. Data stays on this phone until you sync."}
         </p>
-        <label htmlFor="ikayi-auto-sync" className="mb-3 flex cursor-pointer select-none items-center gap-3 text-sm">
-          <Checkbox
-            id="ikayi-auto-sync"
-            checked={autoSync}
-            className="h-5 w-5 rounded-full"
-            onCheckedChange={(checked) => {
-              const on = checked === true;
-              setAutoSync(on);
-              try {
-                localStorage.setItem(AUTO_SYNC_KEY, on ? "auto" : "manual");
-              } catch {
-                setAutoSync(readAutoSync());
-                toast.error(rw ? "Ihitamo ntiryabitswe" : "Could not save this setting");
-              }
-            }}
-          />
-          {t("autoSync")}
-        </label>
-        <p className="mb-3 pl-6 text-xs leading-relaxed text-muted-foreground">{t("autoSyncHint")}</p>
-        <Button className="h-12 w-full rounded-full" disabled={syncing || !online} onClick={() => void doSync()}>
-          {syncing ? (rw ? "Birimo…" : "Syncing…") : t("syncNow")}
-        </Button>
-        {lastSync ? (
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            {rw ? "Sync iheruka" : "Last sync"}: {new Date(lastSync).toLocaleString()}
-          </p>
-        ) : null}
+        {backupAccess?.active ? (
+          <>
+            <label htmlFor="ikayi-auto-sync" className="mb-3 flex cursor-pointer select-none items-center gap-3 text-sm">
+              <Checkbox
+                id="ikayi-auto-sync"
+                checked={autoSync}
+                className="h-5 w-5 rounded-full"
+                onCheckedChange={(checked) => {
+                  const on = checked === true;
+                  setAutoSync(on);
+                  try {
+                    localStorage.setItem(AUTO_SYNC_KEY, on ? "auto" : "manual");
+                  } catch {
+                    setAutoSync(readAutoSync());
+                    toast.error(rw ? "Ihitamo ntiryabitswe" : "Could not save this setting");
+                  }
+                }}
+              />
+              {t("autoSync")}
+            </label>
+            <p className="mb-3 pl-6 text-xs leading-relaxed text-muted-foreground">{t("autoSyncHint")}</p>
+            <Button className="h-12 w-full rounded-full" disabled={syncing || !online} onClick={() => void doSync()}>
+              {syncing ? (rw ? "Birimo…" : "Syncing…") : t("syncNow")}
+            </Button>
+            {lastSync ? (
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                {rw ? "Sync iheruka" : "Last sync"}: {new Date(lastSync).toLocaleString()}
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <div className="rounded-2xl border border-dashed bg-muted/40 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <ShieldCheck className="size-4 text-primary" />
+              {rw ? "Cloud backup ntiyafunguwe" : "Cloud backup is not active"}
+            </div>
+            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+              {rw
+                ? "Amakuru yawe akomeza kubikwa kuri iyi telefone. Iyo cloud backup imaze kwemezwa kuri konti yawe, sync izafunguka hano."
+                : "Your records continue to stay on this phone. Sync becomes available here after cloud backup access has been verified for your account."}
+            </p>
+          </div>
+        )}
       </section>
 
       <div className="space-y-2">
