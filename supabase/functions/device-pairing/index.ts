@@ -21,9 +21,12 @@ async function hashCode(code: string): Promise<string> {
 }
 
 function randomCode(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(10));
-  return Array.from(bytes, (value) => alphabet[value % alphabet.length]).join("");
+  const limit = Math.floor(0x1_0000_0000 / 100_000) * 100_000;
+  const value = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(value);
+  } while (value[0] >= limit);
+  return String(value[0] % 100_000).padStart(5, "0");
 }
 
 Deno.serve(async (request) => {
@@ -67,21 +70,41 @@ Deno.serve(async (request) => {
     }
 
     await admin.from("device_pairing_codes").delete().eq("user_id", authData.user.id);
-    const code = randomCode();
-    const { error: insertError } = await admin.from("device_pairing_codes").insert({
-      user_id: authData.user.id,
-      code_hash: await hashCode(code),
-      expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-    });
-    if (insertError) return json({ error: "could_not_create_code" }, 500);
+    let code = "";
+    let created = false;
+    for (let attempt = 0; attempt < 5 && !created; attempt += 1) {
+      code = randomCode();
+      const { error: insertError } = await admin.from("device_pairing_codes").insert({
+        user_id: authData.user.id,
+        code_hash: await hashCode(code),
+        expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      });
+      if (!insertError) created = true;
+      else if (!/duplicate|unique/i.test(insertError.message)) {
+        return json({ error: "could_not_create_code" }, 500);
+      }
+    }
+    if (!created) return json({ error: "could_not_create_code" }, 500);
     return json({ code, expires_in: 600 });
   }
 
   if (payload?.action === "redeem") {
-    const code = typeof payload?.code === "string"
-      ? payload.code.toUpperCase().replace(/[^A-Z2-9]/g, "")
-      : "";
-    if (code.length !== 10) return json({ error: "invalid_code" }, 400);
+    const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ipHash = await hashCode(`${serviceKey}:${forwardedFor}`);
+    const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { count: recentAttempts, error: rateError } = await admin
+      .from("device_pairing_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .gt("attempted_at", cutoff);
+    if (rateError) return json({ error: "pairing_service_not_ready" }, 503);
+    if ((recentAttempts || 0) >= 8) return json({ error: "too_many_attempts" }, 429);
+    await admin.from("device_pairing_attempts").insert({ ip_hash: ipHash });
+    await admin.from("device_pairing_attempts").delete()
+      .lt("attempted_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+
+    const code = typeof payload?.code === "string" ? payload.code.replace(/[^0-9]/g, "") : "";
+    if (!/^\\d{5}$/.test(code)) return json({ error: "invalid_code" }, 400);
 
     const codeHash = await hashCode(code);
     const { data: pairing, error: lookupError } = await admin
