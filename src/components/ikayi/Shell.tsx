@@ -15,7 +15,7 @@ import logo from "@/assets/ikayi-logo.png";
 const AUTO_SYNC_KEY = "ikayi-sync-mode";
 
 /**
- * App chrome: header + content + Stoke-style floating bottom pill nav.
+ * App chrome: header + content + clean white bottom tab bar.
  * Layout matches lovable-sync / Stoke Yange — do not rename bottom-nav class.
  */
 export function Shell({ children }: { children: ReactNode }) {
@@ -154,7 +154,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </Button>
       </header>
 
-      <main className="px-4 pb-32 pt-3">{authed ? children : null}</main>
+      <main className="px-4 pb-40 pt-3">{authed ? children : null}</main>
 
       <nav className="bottom-nav" aria-label={lang === "rw" ? "Paji" : "Main navigation"}>
         {tabs.map(({ to, label, icon: Icon }) => {
@@ -164,15 +164,15 @@ export function Shell({ children }: { children: ReactNode }) {
               asChild
               key={to}
               variant="ghost"
-              className={`h-12 rounded-full ${
+              className={`flex h-full flex-1 flex-col gap-0.5 rounded-none px-1 py-2 text-[10px] font-medium ${
                 active
-                  ? "flex-[2] bg-primary px-4 text-primary-foreground hover:bg-primary/90"
-                  : "flex-1 text-ink-foreground/70 hover:bg-ink hover:text-ink-foreground"
+                  ? "text-primary"
+                  : "text-muted-foreground hover:bg-transparent hover:text-foreground"
               }`}
             >
-              <Link to={to} aria-label={label} aria-current={active ? "page" : undefined}>
-                <Icon className="size-5 shrink-0" />
-                {active && <span className="truncate text-sm font-semibold">{label}</span>}
+              <Link to={to} aria-label={label} aria-current={active ? "page" : undefined} className="flex flex-col items-center justify-center gap-0.5">
+                <Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} />
+                <span className="truncate leading-none">{label}</span>
               </Link>
             </Button>
           );
