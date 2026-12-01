@@ -294,7 +294,8 @@ function CreditForm({ type, party, balance, kind, onDone }: { type: FormKind; pa
       else if (party) {
         if (type === "edit") {
           if (!name.trim()) throw new Error(t("name"));
-          await db.parties.update(party.id, { name: name.trim(), phone: phone.trim() });\n          await recordCreditOperation();
+          await db.parties.update(party.id, { name: name.trim(), phone: phone.trim() });
+          await recordCreditOperation();
         } else if (type === "debt") await addDebt(party.id, n, desc, days);
         else await pay(party.id, n, date);
       }
