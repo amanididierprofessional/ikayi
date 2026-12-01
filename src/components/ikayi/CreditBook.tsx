@@ -10,6 +10,7 @@ import {
   X,
   CalendarDays,
   WalletCards,
+  Cloud,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,9 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
   const parties = useLiveQuery(() => db.parties.where("kind").equals(kind).toArray(), [kind]);
   const debts = useLiveQuery(() => db.debts.toArray(), []);
   const payments = useLiveQuery(() => db.payments.toArray(), []);
+  const activityCountRow = useLiveQuery(() => db.settings.get("credit-activity-count"), []);
+  const nudgeDismissedRow = useLiveQuery(() => db.settings.get("cloud-backup-nudge-dismissed"), []);
+  const showCloudNudge = Number(activityCountRow?.value ?? "0") >= 10 && nudgeDismissedRow?.value !== "1";
 
   const data = useMemo(() => {
     if (!parties || !debts || !payments) return undefined;
@@ -86,6 +90,19 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
   return (
     <div className="space-y-3">
       <h2 className="text-lg font-bold">{t(kind === "customer" ? "owesMe" : "iOwe")}</h2>
+
+      {showCloudNudge && (
+        <section className="animate-in fade-in slide-in-from-top-2 duration-500 rounded-2xl bg-[#E87828] p-3.5 text-white shadow-sm" role="status">
+          <div className="flex items-start gap-3">
+            <Cloud className="mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold">{rw ? "Kurinda amakuru yawe" : "Keep your credit book safe"}</p>
+              <p className="mt-1 text-xs leading-5 text-white/95">{rw ? "Ikayi Yange ifite serivisi ya Cloud Backup igufasha kubika no kugarura amakuru yawe igihe uhinduye telefone. Ushaka iyi serivisi? Wasanga ibisobanuro ku rubuga rwacu: Ikayi Yange." : "Ikayi Yange offers Cloud Backup to help you save and restore your records when you change phones. Want this service? Find out more on our website: Ikayi Yange."}</p>
+            </div>
+            <button type="button" aria-label={rw ? "Funga" : "Dismiss"} className="rounded-full p-1 text-white/90 transition hover:bg-white/15" onClick={() => void db.settings.put({ key: "cloud-backup-nudge-dismissed", value: "1" })}><X className="size-4" /></button>
+          </div>
+        </section>
+      )}
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-3.5 top-4 size-4 text-muted-foreground" />
