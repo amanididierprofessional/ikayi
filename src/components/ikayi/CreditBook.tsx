@@ -276,11 +276,11 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
       </Drawer>
 
       {/* Fixed primary action — black button above bottom nav */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 pb-3">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(100px+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 pb-3">
         <Button
           type="button"
           onClick={() => setForm({ type: "person" })}
-          className="pointer-events-auto h-12 w-full max-w-[calc(448px-2rem)] rounded-full bg-ink text-ink-foreground shadow-lg hover:bg-ink/90"
+          className="pointer-events-auto h-12 w-full max-w-[calc(448px-2rem)] rounded-full bg-white text-[#382B24] shadow-lg hover:bg-stone-100 dark:bg-white dark:text-[#382B24] dark:hover:bg-stone-100"
         >
           <Plus className="size-5" />
           {t("addParty")}
