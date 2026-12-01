@@ -87,24 +87,22 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-5 px-1">
-      <section className="rounded-2xl bg-card p-4 shadow-card">
+      <section className="space-y-3">
         <div className="mb-3 flex items-center gap-2">
           {online ? <Cloud className="size-5 text-primary" /> : <CloudOff className="size-5 text-muted-foreground" />}
           <h2 className="font-bold">{t("cloudSync")}</h2>
         </div>
-        <p className="mb-3 text-xs text-muted-foreground">
-          {backupAccess?.active
-            ? online
+        {backupAccess?.active && (
+          <p className="text-xs text-muted-foreground">
+            {online
               ? rw
                 ? "Uri online. Sync ishyira amakuru yawe mu cloud."
                 : "You are online. Sync uploads and downloads your credit book."
               : rw
                 ? "Nta murandasi. Amakuru agumana kuri iyi telefone."
-                : "Offline. Data stays on this phone until you sync."
-            : rw
-              ? "Amakuru abikwa kuri iyi telefone. Cloud backup ikora iyo konti yawe imaze kwemezwa."
-              : "Your records stay on this phone. Cloud backup becomes available after your account is verified."}
-        </p>
+                : "Offline. Data stays on this phone until you sync."}
+          </p>
+        )}
         {backupAccess?.active ? (
           <>
             <label htmlFor="ikayi-auto-sync" className="mb-3 flex cursor-pointer select-none items-center gap-3 text-sm">
