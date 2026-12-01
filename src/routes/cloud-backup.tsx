@@ -41,6 +41,7 @@ function CloudBackupPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
     let cancelled = false;
     void (async () => {
       const client = await ensureSupabase();
