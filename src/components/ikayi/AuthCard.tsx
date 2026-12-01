@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Mail, Phone, ArrowRight, ShieldCheck, KeyRound } from "lucide-react";
+import { Eye, EyeOff, Mail, Phone, ArrowRight, ShieldCheck, KeyRound, UserRoundPlus, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -294,7 +294,7 @@ export function AuthCard({
       >
         <img src={logo} alt="Ikayi Yange" className="mx-auto size-20 rounded-2xl" />
         <h2 className="mt-4 text-center text-xl font-bold sm:mt-5 sm:text-2xl">{title}</h2>
-        <p className="mb-5 mt-2 text-center text-sm text-muted-foreground">
+        <p className={`mb-5 mt-2 text-center text-sm text-muted-foreground ${mode === "login" ? "hidden" : ""}`}>
           {emailCodeStep
             ? rw
               ? "Shyiramo code gusa — niba ihuye tuzaguha form y'ijambo rishya"
@@ -319,9 +319,7 @@ export function AuthCard({
                       ? rw
                         ? "Izina rimwe + telefone/email + ijambo ry'ibanga"
                         : "One name + phone/email + password"
-                      : rw
-                        ? "Ikayi Yange · amadeni yawe"
-                        : "Ikayi Yange · your credit book"}
+                      : ""}
         </p>
 
         {ask ? (
@@ -506,7 +504,7 @@ export function AuthCard({
             {mode === "login" && (
               <button
                 type="button"
-                className="w-full py-2 text-center text-xs font-medium text-primary underline-offset-2 hover:underline"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border bg-muted/40 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
                 onClick={() => {
                   setSent(false);
                   setEmailCodeOk(false);
@@ -518,23 +516,19 @@ export function AuthCard({
                   setMode("forgot");
                 }}
               >
-                {rw ? "Wibagiwe ijambo ry'ibanga?" : "Forgot your password?"}
+                <KeyRound className="size-4 text-primary" />{rw ? "Wibagiwe ijambo ry'ibanga?" : "Forgot your password?"}
               </button>
             )}
 
             {(mode === "login" || mode === "signup") && (
               <button
                 type="button"
-                className="w-full py-1 text-center text-xs text-muted-foreground underline-offset-2 hover:underline"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10"
                 onClick={() => setMode(mode === "login" ? "signup" : "login")}
               >
                 {mode === "login"
-                  ? rw
-                    ? "Uri mushya? Fungura konti"
-                    : "New here? Create an account"
-                  : rw
-                    ? "Usanzwe ufite konti? Injira"
-                    : "Already have an account? Sign in"}
+                  ? <><UserRoundPlus className="size-4" />{rw ? "Uri mushya? Fungura konti" : "New here? Create an account"}</>
+                  : <><LogIn className="size-4" />{rw ? "Usanzwe ufite konti? Injira" : "Already have an account? Sign in"}</>
               </button>
             )}
 
