@@ -526,9 +526,17 @@ export function AuthCard({
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10"
                 onClick={() => setMode(mode === "login" ? "signup" : "login")}
               >
-                {mode === "login"
-                  ? <><UserRoundPlus className="size-4" />{rw ? "Uri mushya? Fungura konti" : "New here? Create an account"}</>
-                  : <><LogIn className="size-4" />{rw ? "Usanzwe ufite konti? Injira" : "Already have an account? Sign in"}</>
+                {mode === "login" ? (
+                  <span className="inline-flex items-center gap-2">
+                    <UserRoundPlus className="size-4" />
+                    {rw ? "Uri mushya? Fungura konti" : "New here? Create an account"}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <LogIn className="size-4" />
+                    {rw ? "Usanzwe ufite konti? Injira" : "Already have an account? Sign in"}
+                  </span>
+                )}
               </button>
             )}
 
