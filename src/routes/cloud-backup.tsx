@@ -131,6 +131,14 @@ function CloudBackupPage() {
     setGeneratingCode(true);
     setError("");
     try {
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (userError) throw userError;
+      if (!userData.user?.email) {
+        setError(rw
+          ? "Konti yawe ikeneye email yemejwe kugira ngo ihuze telefone. Injira ukoresheje konti ifite email."
+          : "This account needs a verified email address to securely link a phone. Sign in with an account that has an email address.");
+        return;
+      }
       const { data, error: invokeError } = await client.functions.invoke("device-pairing", { body: { action: "create" } });
       if (invokeError) throw invokeError;
       const code = typeof data?.code === "string" ? data.code : "";
@@ -265,7 +273,7 @@ function CloudBackupPage() {
                   <span className="mt-2 block text-2xl font-bold">500 <span className="text-xs font-semibold">RWF</span></span>
                   <span className="mt-1 block text-[11px] text-muted-foreground">{rw ? "Ukwezi 1" : "1 month"}</span>
                 </button>
-                <button type="button" onClick={() => setPlan("yearly")} className={`relative rounded-2xl border p-4 text-left transition-all ${plan === "yearly" ? "border-[#D46B26] bg-[#FFF8F2] ring-2 ring-[#D46B26]/15" : "border-border bg-card"}`}>
+                <button type="button" onClick={() => setPlan("yearly")} className={`relative rounded-2xl border p-4 text-left transition-all ${plan === "yearly" ? "border-[#D46B26] bg-[#FFF8F2] ring-2 ring-[#D46B26]/15 dark:bg-[#3A2B22]" : "border-border bg-card"}`}>
                   <span className="absolute -top-2 right-3 rounded-full bg-[#2F7B5A] px-2 py-0.5 text-[9px] font-bold text-white">{rw ? "Uhendutse" : "SAVE 1,000"}</span>
                   <span className="text-xs font-semibold text-muted-foreground">{rw ? "Buri mwaka" : "Yearly"}</span>
                   <span className="mt-2 block text-2xl font-bold">5,000 <span className="text-xs font-semibold">RWF</span></span>
