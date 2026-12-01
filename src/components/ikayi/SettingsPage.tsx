@@ -96,13 +96,17 @@ export function SettingsPage() {
           <h2 className="font-bold">{t("cloudSync")}</h2>
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
-          {online
-            ? rw
-              ? "Uri online. Sync ishyira amakuru yawe mu cloud."
-              : "You are online. Sync uploads and downloads your credit book."
+          {backupAccess?.active
+            ? online
+              ? rw
+                ? "Uri online. Sync ishyira amakuru yawe mu cloud."
+                : "You are online. Sync uploads and downloads your credit book."
+              : rw
+                ? "Nta murandasi. Amakuru agumana kuri iyi telefone."
+                : "Offline. Data stays on this phone until you sync."
             : rw
-              ? "Nta murandasi. Amakuru agumana kuri iyi telefone."
-              : "Offline. Data stays on this phone until you sync."}
+              ? "Amakuru abikwa kuri iyi telefone. Cloud backup ikora iyo konti yawe imaze kwemezwa."
+              : "Your records stay on this phone. Cloud backup becomes available after your account is verified."}
         </p>
         {backupAccess?.active ? (
           <>
