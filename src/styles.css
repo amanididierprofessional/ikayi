@@ -51,7 +51,7 @@
 
 :root {
   --radius: 0.875rem;
-  --background: oklch(0.982 0.006 75);
+  --background: oklch(1 0 0);
   --foreground: oklch(0.28 0.03 45);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.28 0.03 45);
@@ -70,10 +70,10 @@
   --border: oklch(0.9 0.015 75);
   --input: oklch(0.9 0.015 75);
   --ring: oklch(0.68 0.16 45);
-  --ink: oklch(0.28 0.03 45);
+  --ink: oklch(0.18 0.02 45);
   --ink-foreground: oklch(0.98 0.01 85);
   --overlay: oklch(0.28 0.03 45 / 0.45);
-  --shadow-card: 0 8px 30px oklch(0.28 0.03 45 / 0.12);
+  --shadow-card: 0 4px 20px oklch(0.28 0.03 45 / 0.08);
   --gradient-hero: linear-gradient(160deg, oklch(0.98 0.02 75), oklch(0.95 0.04 55));
   --sidebar: oklch(0.985 0.002 75);
   --sidebar-foreground: oklch(0.28 0.03 45);
@@ -117,7 +117,7 @@
   }
 }
 
-/* App chrome — Stoke / Lovable floating bottom pill (class name MUST be bottom-nav) */
+/* App chrome — clean white bottom tab bar (class name MUST remain bottom-nav) */
 .app-shell {
   max-width: 448px;
   min-height: 100dvh;
@@ -126,6 +126,7 @@
   padding-right: max(0px, env(safe-area-inset-right));
   padding-bottom: env(safe-area-inset-bottom);
   box-sizing: border-box;
+  background: var(--background);
 }
 .app-header {
   position: sticky;
@@ -140,19 +141,22 @@
 }
 .bottom-nav {
   position: fixed;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: calc(100% - 24px);
-  max-width: 384px;
-  padding: 6px;
-  border-radius: 9999px;
-  background: var(--ink);
-  box-shadow: var(--shadow-card);
+  justify-content: space-around;
+  gap: 0;
+  width: 100%;
+  max-width: 448px;
+  height: 64px;
+  padding: 0 8px;
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--background);
+  box-shadow: 0 -1px 0 var(--border);
 }
 .auth-overlay {
   position: fixed;
