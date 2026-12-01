@@ -4,6 +4,7 @@
  */
 import { db } from "@/lib/credit-db";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
+import { getCloudBackupAccess } from "@/lib/cloud-backup";
 
 export type SyncResult = { ok: true } | { ok: false; reason: string };
 
@@ -17,6 +18,8 @@ async function sessionUserId(): Promise<string | null> {
 export async function fullSync(): Promise<SyncResult> {
   if (!supabaseConfigured) return { ok: false, reason: "no_cloud" };
   if (typeof navigator !== "undefined" && !navigator.onLine) return { ok: false, reason: "offline" };
+  const access = await getCloudBackupAccess();
+  if (!access.active) return { ok: false, reason: "backup_not_active" };
 
   const client = await ensureSupabase();
   if (!client) return { ok: false, reason: "no_client" };
