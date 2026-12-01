@@ -156,7 +156,7 @@ function WelcomePage() {
       <header className="sticky top-0 z-40 border-b border-black/5 bg-[#FAF8F5]/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4 sm:h-16 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src={logo} alt="" className="size-9 rounded-xl" />
+            <img src={logo} alt="" width="36" height="36" decoding="async" fetchPriority="high" className="size-9 rounded-xl" />
             <span className="truncate text-base font-bold tracking-tight sm:text-lg">Ikayi Yange</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
