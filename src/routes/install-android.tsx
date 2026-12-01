@@ -13,7 +13,7 @@ const APK_URL =
 
 function InstallAndroid() {
   return (
-    <div className="mx-auto min-h-dvh max-w-lg bg-[#FAF8F5] px-5 pb-16 pt-4 text-[#382B24]">
+    <div className="marketing-page mx-auto min-h-dvh max-w-lg bg-background px-5 pb-16 pt-4 text-foreground">
       <Link to="/welcome" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
         <ArrowLeft className="size-4" /> Subira
       </Link>
