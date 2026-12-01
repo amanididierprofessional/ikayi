@@ -104,7 +104,7 @@ Deno.serve(async (request) => {
       .lt("attempted_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
 
     const code = typeof payload?.code === "string" ? payload.code.replace(/[^0-9]/g, "") : "";
-    if (!/^\\d{5}$/.test(code)) return json({ error: "invalid_code" }, 400);
+    if (!/^\d{5}$/.test(code)) return json({ error: "invalid_code" }, 400);
 
     const codeHash = await hashCode(code);
     const { data: pairing, error: lookupError } = await admin
