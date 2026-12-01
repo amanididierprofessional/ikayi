@@ -279,6 +279,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(100px+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 pb-3">
         <Button
           type="button"
+          data-guide-target="add-person"
           onClick={() => setForm({ type: "person" })}
           className="pointer-events-auto h-12 w-full max-w-[calc(448px-2rem)] rounded-full bg-ink text-ink-foreground shadow-lg hover:bg-ink/90 dark:bg-white dark:text-[#382B24] dark:hover:bg-stone-100"
         >

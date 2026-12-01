@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { AndroidOnboarding } from "@/components/ikayi/AndroidOnboarding";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
@@ -62,7 +63,8 @@ function ErrorComponent({ error }: ErrorComponentProps) {
   );
 }
 
-const systemThemeBoot = `(function(){try{var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',!!dark);document.documentElement.style.colorScheme=dark?'dark':'light';}catch(e){}})();`;
+const nativeBuild = import.meta.env["VITE_NATIVE"] === "1";
+const systemThemeBoot = `(function(){try{var dark=${nativeBuild}?localStorage.getItem('ikayi-appearance')==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',!!dark);document.documentElement.style.colorScheme=dark?'dark':'light';}catch(e){}})();`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -83,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/feather-app-icon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/feather-app-store-icon-1024.png" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" },
+      ...(!nativeBuild ? [{ rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" }] : []),
     ],
   }),
   shellComponent: RootShell,
@@ -94,7 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="rw">
+    <html lang="rw" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: systemThemeBoot }} />
         <HeadContent />
@@ -113,6 +115,7 @@ function RootComponent() {
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
+    if (nativeBuild) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const applyTheme = () => {
       const dark = media.matches;
@@ -152,7 +155,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
-        <Outlet />
+        {nativeBuild ? <AndroidOnboarding><Outlet /></AndroidOnboarding> : <Outlet />}
         <Toaster />
       </I18nProvider>
     </QueryClientProvider>

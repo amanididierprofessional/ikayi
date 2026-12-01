@@ -61,7 +61,7 @@ export function fixAndroidStartup(root = process.cwd()) {
   }
   for (const [folder, color] of [['values', '#FAF8F5'], ['values-night', '#2B241F']]) {
     const target = path.join(res, folder, 'ikayi_startup.xml');
-    const xml = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ikayi_startup_background">${color}</color>\n  <color name="ikayi_system_background">${color}</color>\n</resources>\n`;
+    const xml = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ikayi_startup_background">#D75A1B</color>\n  <color name="ikayi_system_background">${color}</color>\n</resources>\n`;
     changes.push([target, xml]);
   }
   const v31Path = path.join(res, 'values-v31/styles.xml');

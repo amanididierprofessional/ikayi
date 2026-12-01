@@ -46,6 +46,22 @@ function writeLastSync(ts: number) {
 
 export function SettingsPage() {
   const { t, lang } = useI18n();
+  const [appearance, setAppearance] = useState<"light" | "dark">("light");
+  useEffect(() => {
+    if (import.meta.env["VITE_NATIVE"] === "1") {
+      setAppearance(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    }
+  }, []);
+  function changeAppearance(theme: "light" | "dark") {
+    try {
+      localStorage.setItem("ikayi-appearance", theme);
+    } catch {
+      // Apply the selection for the current session if storage is unavailable.
+    }
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.style.colorScheme = theme;
+    setAppearance(theme);
+  }
   const rw = lang === "rw";
   const online = useConnectivity();
   const [syncing, setSyncing] = useState(false);
@@ -140,6 +156,21 @@ export function SettingsPage() {
           {exporting ? (rw ? "Tegereza…" : "Preparing…") : (rw ? "Manura PDF" : "Export PDF")}
         </Button>
       </section>
+      {import.meta.env["VITE_NATIVE"] === "1" && (
+        <section className="rounded-2xl border bg-card p-4">
+          <h2 id="ikayi-appearance-label" className="mb-3 font-bold">{rw ? "Imigaragarire" : "Appearance"}</h2>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="ikayi-appearance-label">
+            <Button type="button" variant={appearance === "light" ? "default" : "outline"}
+              aria-pressed={appearance === "light"} onClick={() => changeAppearance("light")}>
+              {rw ? "Umucyo" : "Light"}
+            </Button>
+            <Button type="button" variant={appearance === "dark" ? "default" : "outline"}
+              aria-pressed={appearance === "dark"} onClick={() => changeAppearance("dark")}>
+              {rw ? "Umwijima" : "Dark"}
+            </Button>
+          </div>
+        </section>
+      )}
       <section className="space-y-3">
         <div className="mb-3 flex items-center gap-2">
           {online ? <Cloud className="size-5 text-primary" /> : <CloudOff className="size-5 text-muted-foreground" />}
