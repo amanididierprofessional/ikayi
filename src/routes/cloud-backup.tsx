@@ -6,6 +6,7 @@ import {
   LockKeyhole, ShieldCheck, Smartphone, Sparkles, WalletCards,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AuthCard } from "@/components/ikayi/AuthCard";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -80,7 +81,7 @@ function CloudBackupPage() {
     <div className="min-h-dvh bg-[#FAF8F5] text-[#382B24]">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
         <Link to="/welcome" className="flex items-center gap-2.5">
-          <img src={logo} alt="" className="size-10 rounded-xl" />
+          <img src={logo} alt="" width="40" height="40" decoding="async" fetchPriority="high" className="size-10 rounded-xl" />
           <span className="font-bold tracking-tight">Ikayi Yange</span>
         </Link>
         <Link to="/welcome" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#75675F] hover:text-[#382B24]">
