@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -11,14 +11,13 @@ import { useI18n } from "@/lib/i18n";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { submitCloudBackupPayment, type BackupPlan } from "@/lib/cloud-backup";
 import { enterAppMode } from "@/lib/app-mode";
-import logo from "@/assets/ikayi-logo.png";
+const logo = "/feather-app-icon-transparent-1024.png";
 
 export const Route = createFileRoute("/cloud-backup")({
   head: () => ({
     meta: [
       { title: "Cloud Backup — Ikayi Yange" },
       { name: "description", content: "Secure cloud backup for your Ikayi Yange credit book." },
-      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: CloudBackupPage,
@@ -27,6 +26,7 @@ export const Route = createFileRoute("/cloud-backup")({
 const PAYMENT_NUMBER = "0796919900";
 
 function CloudBackupPage() {
+  const navigate = useNavigate();
   const { lang } = useI18n();
   const rw = lang === "rw";
   const [plan, setPlan] = useState<BackupPlan>("yearly");
@@ -41,87 +41,7 @@ function CloudBackupPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) return;
-    let cancelled = false;
-    void (async () => {
-      const client = await ensureSupabase();
-      if (!client || !supabaseConfigured) {
-        if (!cancelled) setSignedIn(false);
-        return;
-      }
-      const { data } = await client.auth.getSession();
-      if (cancelled) return;
-      setSignedIn(!!data.session?.user);
-      if (data.session?.user) {
-        const { data: requests } = await client
-          .from("cloud_backup_payments")
-          .select("id,status")
-          .eq("user_id", data.session.user.id)
-          .eq("status", "pending")
-          .limit(1);
-        if (!cancelled) setPending(!!requests?.length);
-        const { data: access } = await client
-          .from("cloud_backup_access")
-          .select("status,expires_at")
-          .eq("user_id", data.session.user.id)
-          .maybeSingle();
-        if (!cancelled) {
-          setActive(access?.status === "active" && new Date(access.expires_at).getTime() > Date.now());
-        }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  async function copyNumber() {
-    try {
-      await navigator.clipboard.writeText(PAYMENT_NUMBER);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setError(rw ? "Ntibyashobotse gukoporora nimero." : "Could not copy the number. Please copy it manually.");
-    }
-  }
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    try {
-      const result = await submitCloudBackupPayment({ payerName, payerPhone, plan });
-      if (!result.ok) {
-        const messages: Record<string, string> = {
-          sign_in_required: rw ? "Banza winjire muri konti yawe ya Ikayi." : "Please sign in to your Ikayi account first.",
-          already_pending: rw ? "Usanzwe ufite ubwishyu dutegereje kugenzura." : "You already have a payment waiting for review.",
-          cloud_unavailable: rw ? "Serivisi ya cloud ntibonetse." : "The cloud service is unavailable.",
-          payment_service_unavailable: rw ? "Serivisi yo kwemeza ubwishyu ntirategurwa." : "Payment confirmation is not configured yet.",
-          submit_failed: rw ? "Kohereza byanze. Ongera ugerageze." : "We couldn't submit your confirmation. Please try again.",
-        };
-        setError(messages[result.reason] || (rw ? "Byanze." : "Something went wrong."));
-        if (result.reason === "already_pending") setPending(true);
-        return;
-      }
-      setSubmitted(true);
-      setPending(true);
-    } catch {
-      setError(rw ? "Nta murandasi uhagije. Ongera ugerageze." : "Connection issue. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (Capacitor.isNativePlatform()) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#FAF8F5] px-6 text-center text-[#382B24]">
-        <div className="max-w-sm rounded-3xl border border-[#EAE2D9] bg-white p-6 shadow-sm">
-          <Cloud className="mx-auto size-9 text-[#D46B26]" />
-          <h1 className="mt-4 text-xl font-bold">{rw ? "Cloud backup" : "Cloud backup"}</h1>
-          <p className="mt-2 text-sm leading-6 text-[#82756D]">{rw ? "Ushobora gukoresha cloud backup kuri konti yawe iyo yamaze kwemezwa. Gucunga ubwishyu ntibibera muri iyi app." : "You can use cloud backup here after it has been activated for your account. Payment management is not available inside this app."}</p>
-          <Link to="/" className="mt-5 inline-flex h-11 items-center justify-center rounded-full bg-[#D46B26] px-5 text-sm font-bold text-white">{rw ? "Subira muri Ikayi" : "Return to Ikayi"}</Link>
-        </div>
-      </div>
-    );
-  }
+    if (Capacitor.isNativePlatform()) return null;
 
   return (
     <div className="min-h-dvh bg-[#FAF8F5] text-[#382B24]">
