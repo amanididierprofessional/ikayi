@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Cloud, CloudOff, LogOut, MessageCircle, Phone, ShieldCheck, Trash2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Capacitor } from "@capacitor/core";
+import { Cloud, CloudOff, Crown, LogOut, MessageCircle, Phone, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -53,6 +55,8 @@ export function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [autoSync, setAutoSync] = useState(readAutoSync);
   const [backupAccess, setBackupAccess] = useState<CloudBackupAccess | null>(null);
+  const [premiumInfo, setPremiumInfo] = useState(false);
+  const nativeApp = Capacitor.isNativePlatform();
 
   useEffect(() => {
     void isLoggedIn().then(setAuthed);
@@ -146,9 +150,18 @@ export function SettingsPage() {
             </div>
             <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
               {rw
-                ? "Amakuru yawe akomeza kubikwa kuri iyi telefone. Iyo cloud backup imaze kwemezwa kuri konti yawe, sync izafunguka hano."
-                : "Your records continue to stay on this phone. Sync becomes available here after cloud backup access has been verified for your account."}
+                ? "Amakuru yawe akomeza kubikwa kuri iyi telefone. Emeza gahunda ya cloud backup kugira ngo ubashe kuyasubiza kuri telefone nshya."
+                : "Your records stay safely on this phone. Activate a cloud backup plan to restore them on another device."}
             </p>
+            {nativeApp ? (
+              <Button type="button" className="mt-4 h-11 w-full rounded-full font-semibold" onClick={() => setPremiumInfo(true)}>
+                <Crown className="size-4" /> {rw ? "Menya ibya Premium" : "Explore Premium"}
+              </Button>
+            ) : (
+              <Button asChild className="mt-4 h-11 w-full rounded-full font-semibold">
+                <Link to="/cloud-backup"><Crown className="size-4" /> {rw ? "Kuzamura kuri Premium" : "Upgrade to Premium"}</Link>
+              </Button>
+            )}
           </div>
         )}
       </section>
@@ -196,6 +209,54 @@ export function SettingsPage() {
         <ShieldCheck className="size-3.5" />
         Ikayi · {rw ? "Ikayi y'amadeni" : "Your credit book"}
       </p>
+
+      <Drawer open={premiumInfo} onOpenChange={setPremiumInfo}>
+        <DrawerContent className="mx-auto max-w-md">
+          <DrawerHeader>
+            <DrawerTitle className="flex items-center gap-2">
+              <Crown className="size-5 text-primary" />
+              {rw ? "Ikayi Premium · Cloud Backup" : "Ikayi Premium · Cloud Backup"}
+            </DrawerTitle>
+            <DrawerDescription>
+              {rw
+                ? "Bika kopi y'amakuru yawe kuri cloud kugira ngo uyagarure igihe uhinduye telefone."
+                : "Keep a secure cloud copy of your credit book so you can restore it when you change phones."}
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="space-y-3 px-4 pb-7">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border bg-card p-3">
+                <p className="text-xs text-muted-foreground">{rw ? "Buri kwezi" : "Monthly"}</p>
+                <p className="mt-1 text-xl font-bold">500 <span className="text-xs font-semibold">RWF</span></p>
+              </div>
+              <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3">
+                <p className="text-xs text-muted-foreground">{rw ? "Buri mwaka" : "Yearly"}</p>
+                <p className="mt-1 text-xl font-bold">5,000 <span className="text-xs font-semibold">RWF</span></p>
+                <p className="mt-0.5 text-[10px] font-semibold text-primary">{rw ? "Uzigama 1,000 RWF" : "Save 1,000 RWF"}</p>
+              </div>
+            </div>
+            <div className="rounded-2xl bg-muted/60 p-3">
+              <p className="text-sm font-semibold">{rw ? "Uko wabona gahunda" : "How to find the plans"}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                {rw
+                  ? "Fungura browser kuri telefone yawe, wandikemo urubuga ruri hasi, uhitemo Cloud Backup, winjire muri konti yawe ya Ikayi, ukurikize amabwiriza yo kwishyura."
+                  : "Open your phone's browser, type the website address below, choose Cloud Backup, sign in with the same Ikayi account, and follow the payment instructions."}
+              </p>
+              <p className="mt-3 break-all rounded-xl border bg-background px-3 py-2.5 text-sm font-bold tracking-tight">
+                ikayi-yange.vercel.app
+              </p>
+            </div>
+            <p className="text-[11px] leading-5 text-muted-foreground">
+              {rw
+                ? "Kwishyura bikorwa ku rubuga. Iyi app ntifungura urupapuro rwo kwishyura. Cloud backup ikora nyuma yo kugenzura ubwishyu."
+                : "Payments are managed on the website. This app does not open an external checkout. Cloud backup activates after payment verification."}
+            </p>
+            <Button variant="outline" className="h-11 w-full rounded-full" onClick={() => setPremiumInfo(false)}>
+              {rw ? "Byumvikanye" : "Got it"}
+            </Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       <Drawer open={reset} onOpenChange={setReset}>
         <DrawerContent className="mx-auto max-w-md">
