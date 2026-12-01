@@ -6,7 +6,7 @@ import { isLoggedIn } from "@/lib/auth";
 import { enterAppMode, isAppMode } from "@/lib/app-mode";
 import { AuthCard } from "./AuthCard";
 import { useConnectivity } from "@/hooks/use-connectivity";
-import logo from "@/assets/ikayi-logo.png";
+const logo = "/feather-app-icon-transparent-1024.png";
 
 /**
  * App chrome: header + content + clean white bottom tab bar.
