@@ -2,8 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Clock3, Cloud, Copy,
-  LockKeyhole, ShieldCheck, Smartphone, Sparkles, WalletCards,
+  ArrowLeft, ArrowRight, CheckCircle2, Clock3, Cloud, Copy,
+  LockKeyhole, ShieldCheck, Smartphone, Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
