@@ -41,7 +41,40 @@ function CloudBackupPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) return null;
+    if (Capacitor.isNativePlatform()) {
+      navigate({ to: "/", replace: true });
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const client = await ensureSupabase();
+      if (!client || !supabaseConfigured) {
+        if (!cancelled) setSignedIn(false);
+        return;
+      }
+      const { data } = await client.auth.getSession();
+      if (cancelled) return;
+      setSignedIn(!!data.session?.user);
+      if (data.session?.user) {
+        const { data: requests } = await client
+          .from("cloud_backup_payments")
+          .select("id,status")
+          .eq("user_id", data.session.user.id)
+          .eq("status", "pending")
+          .limit(1);
+        if (!cancelled) setPending(!!requests?.length);
+        const { data: access } = await client
+          .from("cloud_backup_access")
+          .select("status,expires_at")
+          .eq("user_id", data.session.user.id)
+          .maybeSingle();
+        if (!cancelled) {
+          setActive(access?.status === "active" && new Date(access.expires_at).getTime() > Date.now());
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [navigate]);
 
   return (
     <div className="min-h-dvh bg-[#FAF8F5] text-[#382B24]">
