@@ -24,34 +24,6 @@ export function Shell({ children }: { children: ReactNode }) {
     if (isAppMode()) enterAppMode();
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    void isLoggedIn()
-      .then((ok) => {
-        if (!cancelled) {
-          setAuthed(ok || sessionStorage.getItem("ikayi-device-mode") === "1");
-          setChecking(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAuthed(sessionStorage.getItem("ikayi-device-mode") === "1");
-          setChecking(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const onAuthed = useCallback(() => {
-    setAuthed(true);
-  }, []);
-  const onOffline = useCallback(() => {
-    sessionStorage.setItem("ikayi-device-mode", "1");
-    setAuthed(true);
-  }, []);
-
   const tabs = [
     { to: "/" as const, label: t("owesMe"), icon: BookUser },
     { to: "/i-owe" as const, label: t("iOwe"), icon: HandCoins },
@@ -60,23 +32,6 @@ export function Shell({ children }: { children: ReactNode }) {
 
   if (isLanding) {
     return <>{children}</>;
-  }
-
-  if (checking) {
-    return (
-      <div className="ikayi-startup">
-        <div className="ikayi-startup-content">
-          <img src={logo} alt="" className="ikayi-startup-logo" />
-          <h1 className="ikayi-startup-title">Ikayi Yange</h1>
-          <p className="ikayi-startup-description">
-            {lang === "rw" ? "Tegereza gato…" : "Getting things ready…"}
-          </p>
-          <div className="ikayi-startup-track" role="progressbar" aria-label={lang === "rw" ? "Gutegura porogaramu" : "Loading Ikayi"}>
-            <span className="is-loading" />
-          </div>
-        </div>
-      </div>
-    );
   }
 
   return (
@@ -135,7 +90,6 @@ export function Shell({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      {!authed && <AuthCard onAuthed={onAuthed} onOffline={onOffline} />}
 
 
     </div>
