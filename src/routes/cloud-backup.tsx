@@ -87,22 +87,27 @@ function CloudBackupPage() {
     e.preventDefault();
     setError("");
     setBusy(true);
-    const result = await submitCloudBackupPayment({ payerName, payerPhone, plan });
-    setBusy(false);
-    if (!result.ok) {
-      const messages: Record<string, string> = {
-        sign_in_required: rw ? "Banza winjire muri konti yawe ya Ikayi." : "Please sign in to your Ikayi account first.",
-        already_pending: rw ? "Usanzwe ufite ubwishyu dutegereje kugenzura." : "You already have a payment waiting for review.",
-        cloud_unavailable: rw ? "Serivisi ya cloud ntibonetse." : "The cloud service is unavailable.",
-        payment_service_unavailable: rw ? "Serivisi yo kwemeza ubwishyu ntirategurwa." : "Payment confirmation is not configured yet.",
-        submit_failed: rw ? "Kohereza byanze. Ongera ugerageze." : "We couldn't submit your confirmation. Please try again.",
-      };
-      setError(messages[result.reason] || (rw ? "Byanze." : "Something went wrong."));
-      if (result.reason === "already_pending") setPending(true);
-      return;
+    try {
+      const result = await submitCloudBackupPayment({ payerName, payerPhone, plan });
+      if (!result.ok) {
+        const messages: Record<string, string> = {
+          sign_in_required: rw ? "Banza winjire muri konti yawe ya Ikayi." : "Please sign in to your Ikayi account first.",
+          already_pending: rw ? "Usanzwe ufite ubwishyu dutegereje kugenzura." : "You already have a payment waiting for review.",
+          cloud_unavailable: rw ? "Serivisi ya cloud ntibonetse." : "The cloud service is unavailable.",
+          payment_service_unavailable: rw ? "Serivisi yo kwemeza ubwishyu ntirategurwa." : "Payment confirmation is not configured yet.",
+          submit_failed: rw ? "Kohereza byanze. Ongera ugerageze." : "We couldn't submit your confirmation. Please try again.",
+        };
+        setError(messages[result.reason] || (rw ? "Byanze." : "Something went wrong."));
+        if (result.reason === "already_pending") setPending(true);
+        return;
+      }
+      setSubmitted(true);
+      setPending(true);
+    } catch {
+      setError(rw ? "Nta murandasi uhagije. Ongera ugerageze." : "Connection issue. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    setSubmitted(true);
-    setPending(true);
   }
 
   if (Capacitor.isNativePlatform()) {
@@ -268,15 +273,15 @@ function CloudBackupPage() {
                 <form className="space-y-3" onSubmit={submit}>
                   <label className="block space-y-1.5 text-xs font-semibold">
                     {rw ? "Amazina wakoresheje wishyura" : "Name used for the payment"}
-                    <Input required minLength={2} maxLength={120} value={payerName} onChange={(e) => setPayerName(e.target.value)} placeholder={rw ? "Amazina yo kuri Mobile Money" : "Name on the Mobile Money payment"} className="h-11 rounded-xl text-sm" />
+                    <Input required minLength={2} maxLength={120} value={payerName} onChange={(e) => setPayerName(e.target.value)} autoComplete="name" placeholder={rw ? "Amazina yo kuri Mobile Money" : "Name on the Mobile Money payment"} className="h-11 rounded-xl text-sm" />
                   </label>
                   <label className="block space-y-1.5 text-xs font-semibold">
                     {rw ? "Nimero wakoresheje wishyura" : "Phone number used to pay"}
-                    <Input required minLength={9} maxLength={24} type="tel" inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} placeholder="07X XXX XXXX" className="h-11 rounded-xl text-sm" />
+                    <Input required minLength={9} maxLength={24} type="tel" inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} autoComplete="tel" placeholder="07X XXX XXXX" className="h-11 rounded-xl text-sm" />
                   </label>
                   <div className="rounded-xl bg-[#F8F4EF] px-3 py-2.5">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#82756D]">{rw ? "Gahunda wahisemo" : "Selected plan"}</p>
-                    <p className="mt-0.5 font-bold">{plan === "monthly" ? "500 RWF · Monthly" : "5,000 RWF · Yearly"}</p>
+                    <p className="mt-0.5 font-bold">{plan === "monthly" ? (rw ? "500 RWF · Buri kwezi" : "500 RWF · Monthly") : (rw ? "5.000 RWF · Buri mwaka" : "5,000 RWF · Yearly")}</p>
                   </div>
                   {error && <p role="alert" className="text-xs font-medium text-red-600">{error}</p>}
                   <Button type="submit" disabled={busy || signedIn === null} className="h-12 w-full rounded-full bg-[#D46B26] text-sm font-bold text-white hover:bg-[#BF5C1F]">
