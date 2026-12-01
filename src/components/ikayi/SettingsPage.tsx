@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { Capacitor } from "@capacitor/core";
 import { Cloud, CloudOff, LogOut, MessageCircle, Phone, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,7 +6,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { clearDevice } from "@/lib/credit-db";
 import { useI18n } from "@/lib/i18n";
-import { isLoggedIn, signOutLocal } from "@/lib/auth";
 import { fullSync } from "@/lib/sync";
 import { supabaseConfigured } from "@/lib/supabase";
 import { useConnectivity } from "@/hooks/use-connectivity";
@@ -48,17 +45,14 @@ export function SettingsPage() {
   const { t, lang } = useI18n();
   const rw = lang === "rw";
   const online = useConnectivity();
-  const [authed, setAuthed] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<number | null>(null);
   const [reset, setReset] = useState(false);
   const [busy, setBusy] = useState(false);
   const [autoSync, setAutoSync] = useState(readAutoSync);
   const [backupAccess, setBackupAccess] = useState<CloudBackupAccess | null>(null);
-  const nativeApp = Capacitor.isNativePlatform();
 
   useEffect(() => {
-    void isLoggedIn().then(setAuthed);
     void getCloudBackupAccess().then(setBackupAccess);
     setLastSync(readLastSync());
   }, []);
@@ -142,46 +136,26 @@ export function SettingsPage() {
             ) : null}
           </>
         ) : (
-          <div className="rounded-[14px] border border-[#D86B24] bg-[#E87828] p-4 text-white shadow-sm">
+          <div className="rounded-[14px] bg-[#E87828] p-4 text-white shadow-sm">
             <div className="flex items-center gap-2 text-sm font-bold">
               <Cloud className="size-5" />
-              {rw ? "Cloud backup ntiyafunguwe" : "Cloud Backup is not active"}
+              Cloud Backup
             </div>
             <p className="mt-2 text-xs leading-5 text-white/95">
               {rw
-                ? "Cloud backup ibika kopi y'amakuru yawe kuri internet kugira ngo uyagarure igihe uhinduye telefone."
+                ? "Cloud Backup ibika kopi y'amakuru yawe kuri internet kugira ngo uyagarure igihe uhinduye telefone."
                 : "Cloud Backup saves a copy of your credit book online, so you can restore your records if you change phones."}
             </p>
-            {nativeApp ? (
-              <p className="mt-3 border-t border-white/25 pt-3 text-xs leading-5 text-white/95">
-                {rw
-                  ? "Kumenya gahunda n'uko wayishyura, sura urubuga rwacu: ikayi-yange.vercel.app"
-                  : "To see plans and payment instructions, visit our official website: ikayi-yange.vercel.app"}
-              </p>
-            ) : (
-              <Button asChild className="mt-4 h-10 rounded-xl bg-white px-4 text-sm font-bold text-[#B95012] hover:bg-white/90">
-                <Link to="/cloud-backup">{rw ? "Reba Cloud Backup" : "View Cloud Backup"}</Link>
-              </Button>
-            )}
+            <p className="mt-3 border-t border-white/25 pt-3 text-xs leading-5 text-white/95">
+              {rw
+                ? "Ushaka iyi serivisi? Wasanga ibisobanuro ku rubuga rwacu: Ikayi Yange."
+                : "Want this service? Find out more on our website: Ikayi Yange."}
+            </p>
           </div>
         )}
       </section>
 
       <div className="space-y-2">
-        {authed && (
-          <Button
-            variant="outline"
-            className="h-12 w-full rounded-full"
-            onClick={async () => {
-              await signOutLocal();
-              sessionStorage.removeItem("ikayi-device-mode");
-              window.location.reload();
-            }}
-          >
-            <LogOut className="size-4" />
-            {t("logout")}
-          </Button>
-        )}
         <Button type="button" variant="destructive" className="h-12 w-full rounded-full font-semibold text-white" onClick={() => setReset(true)}>
           <Trash2 className="size-4" />
           {t("reset")}
