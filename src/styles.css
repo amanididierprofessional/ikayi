@@ -467,3 +467,25 @@ html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: 
   color: #2a180e;
   background: transparent;
 }
+
+.ikayi-tab-page {
+  overflow-x: clip;
+}
+
+.ikayi-tab-page[data-slide="forward"] {
+  --ikayi-tab-offset: 100%;
+}
+.ikayi-tab-page[data-slide="backward"] {
+  --ikayi-tab-offset: -100%;
+}
+
+/* Animate the ledger and Settings content while the fixed action stays anchored. */
+@media (prefers-reduced-motion: no-preference) {
+  .ikayi-tab-page[data-slide] > div > :not(.fixed) {
+    animation: ikayi-tab-enter 350ms cubic-bezier(.2, .75, .28, 1);
+  }
+}
+@keyframes ikayi-tab-enter {
+  from { transform: translate3d(var(--ikayi-tab-offset), 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}

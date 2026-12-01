@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { Shell } from "@/components/ikayi/Shell";
 import { AndroidOnboarding } from "@/components/ikayi/AndroidOnboarding";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -152,10 +153,16 @@ function RootComponent() {
     };
   }, []);
 
+  const ledgerTab = path === "/" || path === "/i-owe" || path === "/settings";
+
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
-        {nativeBuild ? <AndroidOnboarding><Outlet /></AndroidOnboarding> : <Outlet />}
+        {nativeBuild ? (
+          <AndroidOnboarding>
+            {ledgerTab ? <Shell><Outlet /></Shell> : <Outlet />}
+          </AndroidOnboarding>
+        ) : <Outlet />}
         <Toaster />
       </I18nProvider>
     </QueryClientProvider>
