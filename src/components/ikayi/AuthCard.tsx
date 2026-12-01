@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Mail, Phone, ArrowRight, ShieldCheck, KeyRound, UserRoundPlus, LogIn } from "lucide-react";
+import { Eye, EyeOff, Mail, Phone, ArrowRight, KeyRound, UserRoundPlus, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -553,10 +553,6 @@ export function AuthCard({
           </form>
         )}
 
-        <p className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-          <ShieldCheck className="size-3.5" />
-          Ikayi Yange · {rw ? "Amadeni yawe" : "Your credit book"}
-        </p>
       </section>
     </div>
   );
