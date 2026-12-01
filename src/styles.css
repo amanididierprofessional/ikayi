@@ -196,19 +196,19 @@
   gap: 0;
   width: 100%;
   max-width: 448px;
-  height: 72px;
-  box-sizing: content-box;
-  padding: 6px 8px max(12px, env(safe-area-inset-bottom));
+  height: calc(84px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--background);
   box-shadow: 0 -1px 0 var(--border);
 }
 .bottom-nav-indicator {
   position: absolute;
-  top: 9px;
+  top: 8px;
   left: 8px;
   width: calc((100% - 16px) / 3);
-  height: 54px;
+  height: 58px;
   border-radius: 9999px;
   background: color-mix(in oklab, var(--primary) 14%, transparent);
   pointer-events: none;
@@ -219,7 +219,7 @@
   z-index: 1;
   display: flex;
   min-width: 0;
-  height: 56px;
+  height: 60px;
   flex: 1 1 0%;
   flex-direction: column;
   align-items: center;
@@ -230,11 +230,23 @@
   color: var(--muted-foreground);
   font-size: 11px;
   font-weight: 500;
-  transition: color 180ms ease;
+  transition: color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+.bottom-nav-link:hover {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--primary) 9%, transparent);
+}
+.bottom-nav-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.bottom-nav-link:active {
+  transform: scale(0.97);
 }
 .bottom-nav-link.is-active {
   color: var(--primary);
   font-weight: 650;
+  background: color-mix(in oklab, var(--primary) 11%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .bottom-nav-indicator,
@@ -242,6 +254,15 @@
     transition: none;
   }
 }
+/* Ensure fixed app surfaces retain readable theme-aware text. */
+.dark .app-shell .text-black,
+.dark .app-shell .text-gray-900,
+.dark .app-shell .text-stone-900,
+.dark .app-shell .text-neutral-900,
+.dark .app-shell .text-[#382B24] {
+  color: var(--foreground) !important;
+}
+
 .auth-overlay {
   position: fixed;
   inset: 0;
