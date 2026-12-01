@@ -227,13 +227,13 @@ function CloudBackupPage() {
               </div>
             </div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <button type="button" onClick={() => setPlan("monthly")} aria-pressed={plan === "monthly"} className={\`rounded-2xl border p-5 text-left transition-all \${plan === "monthly" ? "border-[#D46B26] bg-white shadow-md ring-2 ring-[#D46B26]/15 dark:bg-[#3A2B22]" : "border-[#E9D8C9] bg-white/60 hover:bg-white dark:border-[#554033] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"}\`}>
+              <button type="button" onClick={() => setPlan("monthly")} aria-pressed={plan === "monthly"} className={`rounded-2xl border p-5 text-left transition-all ${plan === "monthly" ? "border-[#D46B26] bg-white shadow-md ring-2 ring-[#D46B26]/15 dark:bg-[#3A2B22]" : "border-[#E9D8C9] bg-white/60 hover:bg-white dark:border-[#554033] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"}`}>
                 <span className="text-sm font-semibold text-muted-foreground">{rw ? "Buri kwezi" : "Monthly plan"}</span>
                 <span className="mt-2 block text-3xl font-extrabold tracking-tight">500 <span className="text-sm font-bold">RWF</span></span>
                 <span className="mt-1 block text-xs text-muted-foreground">{rw ? "Ukwezi 1" : "One month of backup"}</span>
                 {plan === "monthly" && <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#B75B1D] dark:text-[#F2A66F]"><CheckCircle2 className="size-4" />{rw ? "Wahisemo" : "Selected"}</span>}
               </button>
-              <button type="button" onClick={() => setPlan("yearly")} aria-pressed={plan === "yearly"} className={\`relative rounded-2xl border p-5 text-left transition-all \${plan === "yearly" ? "border-[#D46B26] bg-white shadow-md ring-2 ring-[#D46B26]/15 dark:bg-[#3A2B22]" : "border-[#E9D8C9] bg-white/60 hover:bg-white dark:border-[#554033] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"}\`}>
+              <button type="button" onClick={() => setPlan("yearly")} aria-pressed={plan === "yearly"} className={`relative rounded-2xl border p-5 text-left transition-all ${plan === "yearly" ? "border-[#D46B26] bg-white shadow-md ring-2 ring-[#D46B26]/15 dark:bg-[#3A2B22]" : "border-[#E9D8C9] bg-white/60 hover:bg-white dark:border-[#554033] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"}`}>
                 <span className="absolute right-4 top-4 rounded-full bg-[#2F7B5A] px-2.5 py-1 text-[9px] font-extrabold tracking-wide text-white">{rw ? "UHENDUTSE" : "SAVE 1,000 RWF"}</span>
                 <span className="text-sm font-semibold text-muted-foreground">{rw ? "Buri mwaka" : "Yearly plan"}</span>
                 <span className="mt-2 block text-3xl font-extrabold tracking-tight">5,000 <span className="text-sm font-bold">RWF</span></span>
@@ -290,7 +290,7 @@ function CloudBackupPage() {
                     <div className="rounded-xl border border-border bg-background p-4 text-center">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{rw ? "Kode yo guhuza telefone" : "Your phone pairing code"}</p>
                       <p className="my-3 font-mono text-4xl font-bold tracking-[0.35em] text-foreground">{pairingCode}</p>
-                      <p className="text-xs text-muted-foreground">{rw ? \`Ikoreshwa rimwe gusa · Igihe kirangira \${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "mu minota 10"}.\` : \`One-time use · Expires at \${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "in 10 minutes"}.\`}</p>
+                      <p className="text-xs text-muted-foreground">{rw ? `Ikoreshwa rimwe gusa · Igihe kirangira ${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "mu minota 10"}.` : `One-time use · Expires at ${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "in 10 minutes"}.`}</p>
                       <Button type="button" variant="outline" className="mt-4 h-10 rounded-full" onClick={() => void copyPairingCode()}><Copy className="size-4" />{copied ? (rw ? "Byakoporowe" : "Copied") : (rw ? "Koporora kode" : "Copy code")}</Button>
                     </div>
                   ) : null}
