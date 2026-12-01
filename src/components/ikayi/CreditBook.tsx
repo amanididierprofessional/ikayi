@@ -280,7 +280,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
         <Button
           type="button"
           onClick={() => setForm({ type: "person" })}
-          className="pointer-events-auto h-12 w-full max-w-[calc(448px-2rem)] rounded-full bg-white text-[#382B24] shadow-lg hover:bg-stone-100 dark:bg-white dark:text-[#382B24] dark:hover:bg-stone-100"
+          className="pointer-events-auto h-12 w-full max-w-[calc(448px-2rem)] rounded-full bg-ink text-ink-foreground shadow-lg hover:bg-ink/90 dark:bg-white dark:text-[#382B24] dark:hover:bg-stone-100"
         >
           <Plus className="size-5" />
           {t("addParty")}
