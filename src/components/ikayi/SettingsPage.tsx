@@ -66,8 +66,8 @@ export function SettingsPage() {
   const linkPremiumPhone = useCallback(async () => {
     const client = await ensureSupabase();
     if (!client) { toast.error(rw ? "Cloud ntateguwe" : "Cloud is not configured"); return; }
-    const code = pairCode.replace(/[^A-Z2-9]/gi, "").toUpperCase();
-    if (code.length !== 10) { toast.error(rw ? "Andika kode y'imibare n'inyuguti 10." : "Enter the 10-character pairing code."); return; }
+    const code = pairCode.replace(/[^0-9]/g, "");
+    if (!/^\d{5}$/.test(code)) { toast.error(rw ? "Andika kode y'imibare 5." : "Enter the 5-digit pairing code."); return; }
     setPairing(true);
     try {
       const { data, error } = await client.functions.invoke("device-pairing", { body: { action: "redeem", code } });
@@ -204,8 +204,8 @@ export function SettingsPage() {
             </p>
             <div className="mt-3 space-y-2">
               <label htmlFor="ikayi-device-pair-code" className="block text-xs font-semibold">{rw ? "Kode yo guhuza telefone" : "Phone pairing code"}</label>
-              <Input id="ikayi-device-pair-code" value={pairCode} onChange={(event) => setPairCode(event.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 10))} autoCapitalize="characters" autoComplete="off" maxLength={10} placeholder="XXXXXXXXXX" className="h-12 rounded-xl border-white/40 bg-white text-center font-mono text-lg font-bold tracking-[0.22em] text-[#382B24] placeholder:text-[#A88D7A]" />
-              <Button type="button" variant="secondary" className="h-11 w-full rounded-full font-semibold" disabled={pairing || !online || pairCode.length !== 10} onClick={() => void linkPremiumPhone()}>
+              <Input id="ikayi-device-pair-code" value={pairCode} onChange={(event) => setPairCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 5))} autoCapitalize="characters" autoComplete="off" maxLength={5} inputMode="numeric" placeholder="00000" className="h-12 rounded-xl border-white/40 bg-white text-center font-mono text-lg font-bold tracking-[0.22em] text-[#382B24] placeholder:text-[#A88D7A]" />
+              <Button type="button" variant="secondary" className="h-11 w-full rounded-full font-semibold" disabled={pairing || !online || pairCode.length !== 5} onClick={() => void linkPremiumPhone()}>
                 {pairing ? (rw ? "Birahuza…" : "Linking…") : (rw ? "Huza telefone" : "Link this phone")}
               </Button>
             </div>
