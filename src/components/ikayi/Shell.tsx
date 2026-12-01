@@ -1,8 +1,7 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BookUser, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { enterAppMode, isAppMode } from "@/lib/app-mode";
 import { useConnectivity } from "@/hooks/use-connectivity";
 
 const logo = "/feather-app-icon-transparent-1024.png";
@@ -11,10 +10,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const { lang, setLang, t } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const online = useConnectivity();
-
-  useEffect(() => {
-    if (isAppMode()) enterAppMode();
-  }, []);
 
   const tabs = [
     { to: "/" as const, label: t("owesMe"), icon: BookUser },

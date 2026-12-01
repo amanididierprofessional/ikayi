@@ -1,9 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Capacitor } from "@capacitor/core";
 import { useEffect, useState } from "react";
 import { Shell } from "@/components/ikayi/Shell";
 import { CreditBook } from "@/components/ikayi/CreditBook";
-import { enterAppMode, isAppMode, isNativePlatform } from "@/lib/app-mode";
+import { isNativePlatform } from "@/lib/app-mode";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,40 +18,21 @@ export const Route = createFileRoute("/")({
 });
 
 /**
- * Browser → /welcome marketing.
- * APK / PWA / Open app → credit book (never marketing, never blank null).
+ * The installed native app opens the credit book. Every ordinary browser visit opens the marketing website.
  */
 function RootEntry() {
   const navigate = useNavigate();
-  // Default true when native/app so first paint is Shell loader, not white null
-  const [showApp, setShowApp] = useState(() => {
-    try {
-      if (typeof window === "undefined") return true;
-      return isNativePlatform() || isAppMode() || Capacitor.isNativePlatform();
-    } catch {
-      return true;
-    }
-  });
+  const [showApp, setShowApp] = useState(() => isNativePlatform());
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.location.hash.includes("type=recovery")) {
-      enterAppMode();
-      setShowApp(true);
-      return;
-    }
-    if (Capacitor.isNativePlatform() || isNativePlatform()) {
-      enterAppMode();
-      setShowApp(true);
-      return;
-    }
-    if (isAppMode()) {
-      enterAppMode();
+    if (isNativePlatform()) {
       setShowApp(true);
       return;
     }
     setShowApp(false);
     navigate({ to: "/welcome", replace: true });
   }, [navigate]);
+
 
   if (!showApp) return null;
 

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Cloud, CloudOff, MessageCircle, Phone, ShieldCheck, Trash2 } from "lucide-react";
+import { Cloud, CloudOff, Download, MessageCircle, Phone, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { clearDevice } from "@/lib/credit-db";
+import { downloadCreditReport } from "@/lib/credit-report";
 import { useI18n } from "@/lib/i18n";
 import { fullSync } from "@/lib/sync";
 import { supabaseConfigured } from "@/lib/supabase";
@@ -49,6 +50,7 @@ export function SettingsPage() {
   const [lastSync, setLastSync] = useState<number | null>(null);
   const [reset, setReset] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [autoSync, setAutoSync] = useState(readAutoSync);
   const [backupAccess, setBackupAccess] = useState<CloudBackupAccess | null>(null);
 
@@ -87,6 +89,27 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-5 px-1">
+      <section className="flex items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold">{rw ? "Raporo y'ikayi" : "Credit book report"}</h2>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Manura PDF irimo impapuro zitandukanye z'abo bakurimo n'abo urimo." : "Export a clean PDF with separate pages for customers and suppliers."}</p>
+        </div>
+        <Button type="button" variant="outline" disabled={exporting} className="h-11 shrink-0 rounded-full px-3" onClick={async () => {
+          setExporting(true);
+          try {
+            await downloadCreditReport("all", lang);
+            toast.success(rw ? "Raporo yamanutse" : "PDF report downloaded");
+          } catch (error) {
+            console.error(error);
+            toast.error(rw ? "Raporo ntiyashoboye gukorwa" : "Could not create the PDF report");
+          } finally {
+            setExporting(false);
+          }
+        }}>
+          <Download className="size-4" />
+          {exporting ? (rw ? "Tegereza…" : "Preparing…") : (rw ? "Manura PDF" : "Export PDF")}
+        </Button>
+      </section>
       <section className="space-y-3">
         <div className="mb-3 flex items-center gap-2">
           {online ? <Cloud className="size-5 text-primary" /> : <CloudOff className="size-5 text-muted-foreground" />}

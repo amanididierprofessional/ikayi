@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 const logo = "/feather-app-icon-transparent-1024.png";
 import { cn } from "@/lib/utils";
-import { enterAppMode, isNativePlatform } from "@/lib/app-mode";
+import { isNativePlatform } from "@/lib/app-mode";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({
@@ -40,14 +40,13 @@ const copy = {
     heroSub: "For businesses and people who track debts.",
     heroSub2: "Works online and offline.",
     install: "Install app",
-    open: "Open app",
     androidDownload: "Android install guide",
     featuresTitle: "What Ikayi Yange does",
     featuresSub: "Only the credit tools people actually use.",
     howTitle: "How it works",
     howSub: "Three steps. Ready in minutes.",
     ctaTitle: "Start free today",
-    ctaSub: "Install once. Your debts stay on your phone and sync when online.",
+    ctaSub: "Install free. Your records stay on your phone. Verified Premium accounts can use Cloud Backup."
     footer: "Ikayi Yange · Your credit book",
     contact: "Help",
     f1t: "Who owes you",
@@ -55,17 +54,17 @@ const copy = {
     f2t: "Who you owe",
     f2d: "Suppliers and people you still need to pay.",
     f3t: "Works offline",
-    f3d: "No signal? Keep writing. Sync later.",
-    f4t: "Cloud sync",
-    f4d: "Same account on two phones — data stays in sync.",
+    f3d: "No signal? Keep writing. Your records stay on this phone."
+    f4t: "Premium cloud backup",
+    f4d: "Verified Premium accounts can back up and restore records across phones."
     s1t: "Install",
     s1d: "Add Ikayi Yange to your phone.",
     s2t: "Add people",
     s2d: "Who owes you and who you owe, with optional deadlines.",
-    s3t: "Track & sync",
-    s3d: "Record payments. Share the same business account.",
+    s3t: "Track & protect",
+    s3d: "Record payments. Keep a clear local record of every balance."
     offlineTitle: "No internet? No problem.",
-    offlineBody: "Debts and payments save on your phone. When you connect, they go to the cloud.",
+    offlineBody: "Debts and payments stay on your phone. Cloud Backup is a separate Premium service for verified accounts."
     roadmapTitle: "Roadmap",
     r1: "Credit book (who owes you / who you owe)",
     r2: "Cloud sync across phones",
@@ -78,14 +77,13 @@ const copy = {
     heroSub: "Ku bantu n'amaduka bakurikirana amadeni.",
     heroSub2: "Ikora iyo ufite murandasi n'iyo utayifite.",
     install: "Shyiramo app",
-    open: "Fungura app",
     androidDownload: "Uko ushyiramo kuri Android",
     featuresTitle: "Ibyo Ikayi Yange ikora",
     featuresSub: "Ibikoresho by'amadeni abantu bakoresha koko.",
     howTitle: "Uko bikora",
     howSub: "Intambwe eshatu. Umererwa neza vuba.",
     ctaTitle: "Tangira ubuntu uyu munsi",
-    ctaSub: "Shyiramo rimwe. Amadeni abikwa kuri telefone kandi ahura iyo uhujwe.",
+    ctaSub: "Shyiramo ku buntu. Amakuru aguma kuri telefone yawe. Konti za Premium zemejwe zishobora gukoresha Cloud Backup."
     footer: "Ikayi Yange · Ikayi y'amadeni yawe",
     contact: "Ubufasha",
     f1t: "Abandimo amadeni",
@@ -93,17 +91,17 @@ const copy = {
     f2t: "Abo ndimo amadeni",
     f2d: "Abo ndimo amadeni — menya balance n'ubwishyu.",
     f3t: "Ikora nta murandasi",
-    f3d: "Nta signal? Komeza wandika. Sync nyuma.",
-    f4t: "Cloud sync",
-    f4d: "Konti imwe, telefone ebyiri — amakuru ahura.",
+    f3d: "Nta murandasi? Komeza wandike. Amakuru aguma kuri telefone yawe."
+    f4t: "Cloud Backup ya Premium",
+    f4d: "Konti za Premium zemejwe zishobora kubika no kugarura amakuru kuri telefone zitandukanye."
     s1t: "Shyiramo",
     s1d: "Ongeraho Ikayi Yange kuri telefone yawe.",
     s2t: "Ongeraho abantu",
     s2d: "Abandimo amadeni n'abo ndimo, n'igihe niba ushaka.",
-    s3t: "Kurikirana & sync",
-    s3d: "Andika ubwishyu. Koresha konti imwe y'ubucuruzi.",
+    s3t: "Kurikirana & urinde amakuru",
+    s3d: "Andika ubwishyu kandi ugire amateka asobanutse y'amadeni."
     offlineTitle: "Nta murandasi? Nta kibazo.",
-    offlineBody: "Amadeni n'ubwishyu bibikwa kuri telefone. Iyo uhujwe, bijya kuri cloud.",
+    offlineBody: "Amadeni n'ubwishyu biguma kuri telefone yawe. Cloud Backup ni serivisi ya Premium igenewe konti zemejwe."
     roadmapTitle: "Uko tugiye",
     r1: "Ikayi y'amadeni (Abandimo amadeni / Abo ndimo amadeni)",
     r2: "Cloud sync kuri telefone nyinshi",
@@ -123,7 +121,6 @@ function WelcomePage() {
 
   useEffect(() => {
     if (Capacitor.isNativePlatform() || isNativePlatform()) {
-      enterAppMode();
       navigate({ to: "/", replace: true });
     }
   }, [navigate]);
@@ -132,11 +129,6 @@ function WelcomePage() {
     localStorage.setItem("iy-lang", lang);
     document.documentElement.lang = lang;
   }, [lang]);
-
-  const goApp = () => {
-    enterAppMode();
-    navigate({ to: "/" });
-  };
 
   const features = [
     { icon: BookUser, title: t.f1t, body: t.f1d, tone: "bg-orange-50 text-orange-600" },
@@ -165,8 +157,7 @@ function WelcomePage() {
               <button type="button" onClick={() => setLang("en")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>EN</button>
               <button type="button" onClick={() => setLang("rw")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "rw" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>RW</button>
             </div>
-            <button type="button" onClick={goApp} className="hidden h-9 items-center rounded-full bg-primary px-3 text-[11px] font-bold text-primary-foreground sm:inline-flex">{t.open}</button>
-          </div>
+            </div>
         </div>
       </header>
 
@@ -181,7 +172,7 @@ function WelcomePage() {
           <Link to="/install-android" className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border bg-card px-5 py-3 text-sm font-semibold sm:w-auto">
             <Smartphone className="size-4" />{t.androidDownload}
           </Link>
-          <button type="button" onClick={goApp} className="inline-flex min-h-12 w-full max-w-xs items-center justify-center rounded-full text-sm font-semibold text-primary underline-offset-2 hover:underline sm:w-auto">{t.open}</button>
+          <span className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border border-dashed border-[#C9BFB7] bg-white/70 px-5 py-3 text-sm font-semibold text-muted-foreground sm:w-auto"><Smartphone className="size-4" />Google Play · Coming soon</span>
         </div>
       </section>
 
@@ -270,6 +261,7 @@ function WelcomePage() {
             <Link to="/install-android" className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border bg-card px-5 text-sm font-semibold sm:w-auto">
               <Smartphone className="size-4" />{t.androidDownload}
             </Link>
+            <span className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border border-dashed border-[#C9BFB7] bg-white/70 px-5 py-3 text-sm font-semibold text-muted-foreground sm:w-auto"><Smartphone className="size-4" />Google Play · Coming soon</span>
           </div>
         </div>
       </section>

@@ -11,6 +11,7 @@ import {
   CalendarDays,
   WalletCards,
   Cloud,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,8 @@ import {
 } from "@/lib/credit-db";
 import { useI18n, reminderText } from "@/lib/i18n";
 import { DeadlinePicker, isoToDueDays } from "@/components/ikayi/DeadlinePicker";
-import { pushCredit } from "@/lib/sync";
+import { fullSync } from "@/lib/sync";
+import { downloadCreditReport } from "@/lib/credit-report";
 import { maybeSendUsage, trackAction } from "@/lib/usage";
 
 type FormKind = "person" | "debt" | "payment" | "edit";
@@ -50,6 +52,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
   const [form, setForm] = useState<{ type: FormKind; party?: Party; balance?: number } | null>(null);
   const [removing, setRemoving] = useState<Party | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const parties = useLiveQuery(() => db.parties.where("kind").equals(kind).toArray(), [kind]);
   const debts = useLiveQuery(() => db.debts.toArray(), []);
@@ -90,7 +93,23 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
 
   return (
     <div className="space-y-3">
-      <h2 className="text-lg font-bold">{t(kind === "customer" ? "owesMe" : "iOwe")}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">{t(kind === "customer" ? "owesMe" : "iOwe")}</h2>
+        <Button type="button" variant="outline" size="icon" className="size-10 shrink-0 rounded-full" disabled={exporting} aria-label={rw ? "Manura raporo ya PDF" : "Download PDF report"} title={rw ? "Manura PDF" : "Download PDF"} onClick={async () => {
+          setExporting(true);
+          try {
+            await downloadCreditReport(kind, lang);
+            toast.success(rw ? "Raporo yamanutse" : "PDF report downloaded");
+          } catch (error) {
+            console.error(error);
+            toast.error(rw ? "Raporo ntiyashoboye gukorwa" : "Could not create the PDF report");
+          } finally {
+            setExporting(false);
+          }
+        }}>
+          <Download className="size-4" />
+        </Button>
+      </div>
 
       {showCloudNudge && (
         <section className="animate-in fade-in slide-in-from-top-2 duration-500 rounded-2xl bg-[#E87828] p-3.5 text-white shadow-sm" role="status">
@@ -306,7 +325,7 @@ function CreditForm({ type, party, balance, kind, onDone }: { type: FormKind; pa
         try { await trackAction(analyticsAction); await maybeSendUsage(); } catch { /* */ }
       }
       if (localStorage.getItem("ikayi-sync-mode") === "auto" && navigator.onLine) {
-        const syncResult = await pushCredit();
+        const syncResult = await fullSync();
         if (!syncResult.ok) toast.message(`Saved locally; cloud sync pending: ${syncResult.reason}`);
       }
       toast.success(t("save"));
