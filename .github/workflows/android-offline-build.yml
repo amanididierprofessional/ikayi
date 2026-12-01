@@ -73,7 +73,14 @@ jobs:
           grep -F "prefers-color-scheme: dark" src/routes/__root.tsx
           grep -F "Directory.Cache" src/lib/credit-report.ts
           grep -F "Share.share" src/lib/credit-report.ts
-          grep -F "height: 72px" src/styles.css
+          grep -F "height: calc(84px + env(safe-area-inset-bottom))" src/styles.css
+          grep -F "bottom-[calc(100px+env(safe-area-inset-bottom))]" src/components/ikayi/CreditBook.tsx
+          grep -F "bg-white dark:bg-white" src/components/ikayi/CreditBook.tsx
+          grep -F "dark:bg-card" src/routes/welcome.tsx
+          grep -F "async function submit" src/routes/cloud-backup.tsx
+          grep -F "Generate 5-digit code" src/routes/cloud-backup.tsx
+          grep -F 'pairCode.length !== 5' src/components/ikayi/SettingsPage.tsx
+          grep -F 'code.length !== 10' supabase/functions/device-pairing/index.ts && exit 1 || true
           grep -F "values-night" scripts/fix-android-startup.mjs
 
       - name: Build the bundled native web app
