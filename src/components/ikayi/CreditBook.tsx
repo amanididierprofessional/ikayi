@@ -95,7 +95,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">{t(kind === "customer" ? "owesMe" : "iOwe")}</h2>
-        <Button type="button" variant="outline" size="icon" className="size-10 shrink-0 rounded-full" disabled={exporting} aria-label={rw ? "Manura raporo ya PDF" : "Download PDF report"} title={rw ? "Manura PDF" : "Download PDF"} onClick={async () => {
+        <Button type="button" variant="default" size="icon" className="size-11 shrink-0 rounded-full bg-[#E87828] text-white shadow-sm hover:bg-[#D9651C]" disabled={exporting} aria-label={rw ? "Manura raporo ya PDF" : "Download PDF report"} title={rw ? "Manura PDF" : "Download PDF"} onClick={async () => {
           setExporting(true);
           try {
             await downloadCreditReport(kind, lang);
@@ -107,7 +107,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
             setExporting(false);
           }
         }}>
-          <Download className="size-4" />
+          <Download className="size-5" />
         </Button>
       </div>
 

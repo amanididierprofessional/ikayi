@@ -90,9 +90,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/feather-google-play-icon-512.png", type: "image/png", sizes: "512x512" },
+      { rel: "icon", href: "/feather-app-icon-transparent-1024.png", type: "image/png", sizes: "1024x1024" },
       { rel: "apple-touch-icon", href: "/feather-app-store-icon-1024.png" },
-      { rel: "preload", as: "image", href: "/feather-app-icon-transparent-1024.png", fetchPriority: "high" },
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap",

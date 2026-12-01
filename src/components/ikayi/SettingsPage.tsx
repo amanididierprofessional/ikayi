@@ -3,6 +3,7 @@ import { Cloud, CloudOff, Download, MessageCircle, Phone, ShieldCheck, Trash2 } 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { clearDevice } from "@/lib/credit-db";
 import { downloadCreditReport } from "@/lib/credit-report";
@@ -11,6 +12,7 @@ import { fullSync } from "@/lib/sync";
 import { supabaseConfigured } from "@/lib/supabase";
 import { useConnectivity } from "@/hooks/use-connectivity";
 import { getCloudBackupAccess, type CloudBackupAccess } from "@/lib/cloud-backup";
+import { ensureSupabase } from "@/lib/supabase";
 
 const LAST_SYNC_KEY = "ikayi-last-sync-at";
 const AUTO_SYNC_KEY = "ikayi-sync-mode";
@@ -53,11 +55,39 @@ export function SettingsPage() {
   const [exporting, setExporting] = useState(false);
   const [autoSync, setAutoSync] = useState(readAutoSync);
   const [backupAccess, setBackupAccess] = useState<CloudBackupAccess | null>(null);
+  const [pairCode, setPairCode] = useState("");
+  const [pairing, setPairing] = useState(false);
 
   useEffect(() => {
     void getCloudBackupAccess().then(setBackupAccess);
     setLastSync(readLastSync());
   }, []);
+
+  const linkPremiumPhone = useCallback(async () => {
+    const client = await ensureSupabase();
+    if (!client) { toast.error(rw ? "Cloud ntateguwe" : "Cloud is not configured"); return; }
+    const code = pairCode.replace(/[^A-Z2-9]/gi, "").toUpperCase();
+    if (code.length !== 10) { toast.error(rw ? "Andika kode y'imibare n'inyuguti 10." : "Enter the 10-character pairing code."); return; }
+    setPairing(true);
+    try {
+      const { data, error } = await client.functions.invoke("device-pairing", { body: { action: "redeem", code } });
+      if (error) throw error;
+      const tokenHash = typeof data?.token_hash === "string" ? data.token_hash : "";
+      if (!tokenHash) throw new Error(data?.error || "Pairing code is invalid or expired");
+      const { error: authError } = await client.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+      if (authError) throw authError;
+      const access = await getCloudBackupAccess();
+      setBackupAccess(access);
+      if (!access.active) throw new Error("This account does not have active Cloud Backup access");
+      setPairCode("");
+      toast.success(rw ? "Telefone ihujwe na konti ya Premium." : "This phone is now linked to your Premium account.");
+    } catch (error) {
+      console.error(error);
+      toast.error(rw ? "Kode ntiyemewe cyangwa yarangiye. Ongera ugerageze." : "That code is invalid, expired, or already used. Please try again.");
+    } finally {
+      setPairing(false);
+    }
+  }, [pairCode, rw]);
 
   const doSync = useCallback(async () => {
     if (!supabaseConfigured) {
@@ -169,9 +199,16 @@ export function SettingsPage() {
             </p>
             <p className="mt-3 border-t border-white/25 pt-3 text-xs leading-5 text-white/95">
               {rw
-                ? "Ushaka iyi serivisi? Wasanga ibisobanuro ku rubuga rwacu: Ikayi Yange."
-                : "Want this service? Find out more on our website: Ikayi Yange."}
+                ? "Niba waramaze kwishyura no kwemezwa, huza iyi telefone na konti yawe ukoresheje kode yo ku rubuga."
+                : "Already paid and verified? Link this phone to your account using the pairing code from the Cloud Backup website page."}
             </p>
+            <div className="mt-3 space-y-2">
+              <label htmlFor="ikayi-device-pair-code" className="block text-xs font-semibold">{rw ? "Kode yo guhuza telefone" : "Phone pairing code"}</label>
+              <Input id="ikayi-device-pair-code" value={pairCode} onChange={(event) => setPairCode(event.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 10))} autoCapitalize="characters" autoComplete="off" maxLength={10} placeholder="XXXXXXXXXX" className="h-12 rounded-xl border-white/40 bg-white text-center font-mono text-lg font-bold tracking-[0.22em] text-[#382B24] placeholder:text-[#A88D7A]" />
+              <Button type="button" variant="secondary" className="h-11 w-full rounded-full font-semibold" disabled={pairing || !online || pairCode.length !== 10} onClick={() => void linkPremiumPhone()}>
+                {pairing ? (rw ? "Birahuza…" : "Linking…") : (rw ? "Huza telefone" : "Link this phone")}
+              </Button>
+            </div>
           </div>
         )}
       </section>
@@ -212,8 +249,8 @@ export function SettingsPage() {
             <DrawerTitle>{rw ? "Siba amakuru ya Ikayi?" : "Clear Ikayi data?"}</DrawerTitle>
             <DrawerDescription>
               {rw
-                ? "Ibi bisiba amadeni n'ubwishyu kuri iyi telefone. Konti yawe ntishirwa."
-                : "Deletes debts and payments on this device. Your account stays signed in."}
+                ? "Ibi bisiba amadeni n'ubwishyu biri kuri iyi telefone. Kopi iri muri Cloud Backup ntisibwa."
+                : "Deletes debts and payments stored on this device. Any remote Cloud Backup copy is not deleted."}
             </DrawerDescription>
           </DrawerHeader>
           <div className="space-y-2 p-4 pb-7">
