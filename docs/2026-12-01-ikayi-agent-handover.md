@@ -428,12 +428,13 @@ The following commits were found in the repository history during the 1 December
 
 ## 11. New changes in this handover
 
-The following two source commits were made after the preceding review and are part of the 1 December 2026 work:
+The following source commits were made after the preceding review and are part of the 1 December 2026 work:
 
 - `9f6277ab2198af623052c92ffaf8977aa9c79cbb` — Disable website sign-in and redesign Cloud Backup as a guided flow.
 - `33e0c0a74ce1f34fb5ea72616c44cdbbaf19903f` — Clean up Cloud Backup imports after layout refresh.
+- `75ad659929817b0089acd077d289787c427101a2` — Fix Cloud Backup JSX template syntax after CI identified escaped template delimiters.
 
-The documentation file itself is being added as a separate commit.
+The handover document was added and then expanded in separate documentation commits. The source history inventory above intentionally covers the 105 product/source commits that preceded the documentation work.
 
 ### Current Cloud Backup page behaviour after these changes
 
