@@ -26,6 +26,8 @@ function IOweEntry() {
   }, [navigate]);
 
   if (!showApp) return null;
+  if (import.meta.env["VITE_NATIVE"] === "1") return <CreditBook kind="supplier" />;
+
   return (
     <Shell>
       <CreditBook kind="supplier" />

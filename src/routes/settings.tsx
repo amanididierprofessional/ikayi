@@ -26,6 +26,8 @@ function SettingsEntry() {
   }, [navigate]);
 
   if (!showApp) return null;
+  if (import.meta.env["VITE_NATIVE"] === "1") return <SettingsPage />;
+
   return (
     <Shell>
       <SettingsPage />
