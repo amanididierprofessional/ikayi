@@ -59,6 +59,9 @@ jobs:
 
       - name: Prepare Ikayi Yange splash and icon assets
         run: |
+          test -s public/feather-google-play-icon-512.png
+          test -s public/feather-app-icon-transparent-1024.png
+          test -s public/feather-app-store-icon-1024.png
           python -m pip install --quiet Pillow
           python - <<'PY'
           from pathlib import Path
@@ -66,28 +69,21 @@ jobs:
 
           out = Path("assets")
           out.mkdir(exist_ok=True)
-          for candidate in (
-              Path("src/assets/ikayi-logo.png"),
-              Path("public/favicon.png"),
-              Path("public/icon-512.png"),
-          ):
-              if candidate.exists():
-                  source = Image.open(candidate).convert("RGBA")
-                  break
-          else:
-              source = Image.new("RGBA", (512, 512), (250, 248, 245, 255))
-              draw = ImageDraw.Draw(source)
-              draw.ellipse((64, 64, 448, 448), fill=(230, 120, 40, 255))
+          play_icon = Image.open(Path("public/feather-google-play-icon-512.png")).convert("RGBA")
+          app_mark = Image.open(Path("public/feather-app-icon-transparent-1024.png")).convert("RGBA")
 
-          source.resize((1024, 1024), Image.Resampling.LANCZOS).save(out / "icon-only.png")
+          # Google Play artwork is the complete Android launcher icon.
+          play_icon.resize((1024, 1024), Image.Resampling.LANCZOS).save(out / "icon-only.png")
+
+          # The transparent mark is used as the adaptive foreground and splash artwork.
           foreground = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-          mark = source.resize((900, 900), Image.Resampling.LANCZOS)
+          mark = app_mark.resize((900, 900), Image.Resampling.LANCZOS)
           foreground.alpha_composite(mark, ((1024 - mark.width) // 2, (1024 - mark.height) // 2))
           foreground.save(out / "icon-foreground.png")
           Image.new("RGBA", (1024, 1024), "#FAF8F5").save(out / "icon-background.png")
 
           splash = Image.new("RGBA", (2732, 2732), "#FAF8F5")
-          mark = source.resize((560, 560), Image.Resampling.LANCZOS)
+          mark = app_mark.resize((560, 560), Image.Resampling.LANCZOS)
           splash.alpha_composite(mark, ((2732 - mark.width) // 2, (2732 - mark.height) // 2 - 70))
           draw = ImageDraw.Draw(splash)
           try:
