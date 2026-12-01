@@ -128,7 +128,7 @@ export function SettingsPage() {
           setExporting(true);
           try {
             await downloadCreditReport("all", lang);
-            toast.success(rw ? "Raporo yamanutse" : "PDF report downloaded");
+            toast.success(rw ? "Raporo ya PDF yiteguye kubikwa cyangwa koherezwa" : "PDF ready to save or share");
           } catch (error) {
             console.error(error);
             toast.error(rw ? "Raporo ntiyashoboye gukorwa" : "Could not create the PDF report");
