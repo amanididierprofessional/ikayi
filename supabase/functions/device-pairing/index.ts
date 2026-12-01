@@ -108,7 +108,7 @@ Deno.serve(async (request) => {
     }
 
     const { data: userData, error: userError } = await admin.auth.admin.getUserById(pairing.user_id);
-    const email = userData.user?.email;
+    const email = userData?.user?.email;
     if (userError || !email) return json({ error: "account_email_unavailable" }, 400);
 
     // Supabase issues a real, one-use Auth token. The app exchanges it with verifyOtp;
