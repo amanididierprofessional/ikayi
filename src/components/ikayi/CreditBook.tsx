@@ -102,9 +102,9 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
         )}
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
+      <div className="rounded-2xl bg-ink p-4 text-ink-foreground shadow-card">
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-ink-foreground/70">
             {query ? (rw ? `Ibisubizo (${filtered.length})` : `Results (${filtered.length})`) : t("total")}
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight">{fmt(total)}</p>
