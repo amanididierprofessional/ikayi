@@ -18,8 +18,6 @@ export function isNativePlatform(): boolean {
   const cap = (window as any).Capacitor;
   if (cap?.isNativePlatform?.() === true) return true;
   if (cap?.getPlatform?.() === "android" || cap?.getPlatform?.() === "ios") return true;
-  const ua = navigator.userAgent || "";
-  if (/; wv\)/i.test(ua)) return true;
   return false;
 }
 
