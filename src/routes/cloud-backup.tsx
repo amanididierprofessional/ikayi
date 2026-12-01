@@ -134,7 +134,7 @@ function CloudBackupPage() {
       const { data, error: invokeError } = await client.functions.invoke("device-pairing", { body: { action: "create" } });
       if (invokeError) throw invokeError;
       const code = typeof data?.code === "string" ? data.code : "";
-      if (!/^\\d{5}$/.test(code)) throw new Error(data?.error || "Pairing service returned an invalid code.");
+      if (!/^\d{5}$/.test(code)) throw new Error(data?.error || "Pairing service returned an invalid code.");
       setPairingCode(code);
       setPairingExpiresAt(Date.now() + (Number(data.expires_in) || 600) * 1000);
     } catch (cause) {
@@ -231,7 +231,7 @@ function CloudBackupPage() {
 
             <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
               <div className="flex items-center gap-2">
-                <div className="flex size-10 items-center justify-center rounded-2xl bg-[#FCEBDD] text-[#D46B26]"><WalletCards className="size-5" /></div>
+                <div className="flex size-10 items-center justify-center rounded-2xl bg-[#FCEBDD] text-[#D46B26] dark:bg-orange-950/50 dark:text-orange-300"><WalletCards className="size-5" /></div>
                 <div>
                   <h3 className="font-bold">{rw ? "Ohereza kuri Mobile Money" : "Send with Mobile Money"}</h3>
                   <p className="text-xs text-muted-foreground">{rw ? "Koresha nimero iri hano hepfo." : "Use the number below to make your payment."}</p>
@@ -257,15 +257,15 @@ function CloudBackupPage() {
             <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold">{rw ? "Hitamo igiciro" : "Choose your plan"}</h2>
-                <span className="rounded-full bg-[#FCEBDD] px-2.5 py-1 text-[10px] font-bold text-[#B75B1D]">{rw ? "Nta yandi mafaranga" : "Simple pricing"}</span>
+                <span className="rounded-full bg-[#FCEBDD] px-2.5 py-1 text-[10px] font-bold text-[#B75B1D] dark:bg-orange-950/50 dark:text-orange-300">{rw ? "Nta yandi mafaranga" : "Simple pricing"}</span>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <button type="button" onClick={() => setPlan("monthly")} className={`rounded-2xl border p-4 text-left transition-all ${plan === "monthly" ? "border-[#D46B26] bg-[#FFF8F2] ring-2 ring-[#D46B26]/15" : "border-[#EAE2D9] bg-white"}`}>
+                <button type="button" onClick={() => setPlan("monthly")} className={`rounded-2xl border p-4 text-left transition-all ${plan === "monthly" ? "border-[#D46B26] bg-[#FFF8F2] ring-2 ring-[#D46B26]/15 dark:bg-[#3A2B22]" : "border-border bg-card dark:border-border dark:bg-card"}`}>
                   <span className="text-xs font-semibold text-muted-foreground">{rw ? "Buri kwezi" : "Monthly"}</span>
                   <span className="mt-2 block text-2xl font-bold">500 <span className="text-xs font-semibold">RWF</span></span>
                   <span className="mt-1 block text-[11px] text-muted-foreground">{rw ? "Ukwezi 1" : "1 month"}</span>
                 </button>
-                <button type="button" onClick={() => setPlan("yearly")} className={`relative rounded-2xl border p-4 text-left transition-all ${plan === "yearly" ? "border-[#D46B26] bg-[#FFF8F2] ring-2 ring-[#D46B26]/15" : "border-[#EAE2D9] bg-white"}`}>
+                <button type="button" onClick={() => setPlan("yearly")} className={`relative rounded-2xl border p-4 text-left transition-all ${plan === "yearly" ? "border-[#D46B26] bg-[#FFF8F2] ring-2 ring-[#D46B26]/15" : "border-border bg-card"}`}>
                   <span className="absolute -top-2 right-3 rounded-full bg-[#2F7B5A] px-2 py-0.5 text-[9px] font-bold text-white">{rw ? "Uhendutse" : "SAVE 1,000"}</span>
                   <span className="text-xs font-semibold text-muted-foreground">{rw ? "Buri mwaka" : "Yearly"}</span>
                   <span className="mt-2 block text-2xl font-bold">5,000 <span className="text-xs font-semibold">RWF</span></span>
@@ -277,9 +277,9 @@ function CloudBackupPage() {
               </p>
             </section>
 
-            <section className="rounded-3xl border border-[#EAE2D9] bg-white p-5 shadow-sm sm:p-6">
+            <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
               <div className="mb-4 flex items-center gap-2">
-                <div className="flex size-10 items-center justify-center rounded-2xl bg-[#E9F3ED] text-[#2F7B5A]"><ShieldCheck className="size-5" /></div>
+                <div className="flex size-10 items-center justify-center rounded-2xl bg-[#E9F3ED] text-[#2F7B5A] dark:bg-emerald-950/50 dark:text-emerald-300"><ShieldCheck className="size-5" /></div>
                 <div>
                   <h2 className="font-bold">{rw ? "Emeza ubwishyu" : "Confirm your payment"}</h2>
                   <p className="text-xs text-muted-foreground">{rw ? "Tuzagenzura amafaranga mbere yo gufungura cloud." : "We verify the transfer before enabling backup."}</p>
@@ -296,7 +296,7 @@ function CloudBackupPage() {
                     <div className="rounded-xl border border-border bg-background p-3 text-center">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{rw ? "Kode yo guhuza telefone" : "Your phone pairing code"}</p>
                       <p className="my-2 font-mono text-3xl font-bold tracking-[0.3em] text-foreground">{pairingCode}</p>
-                      <p className="text-[11px] text-muted-foreground">{rw ? "Ikoreshwa rimwe gusa kandi irangira mu minota 10." : "One-time use · Expires in 10 minutes."}</p>
+                      <p className="text-[11px] text-muted-foreground">{rw ? `Ikoreshwa rimwe gusa · Igihe kirangira ${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "mu minota 10"}.` : `One-time use · Expires at ${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "in 10 minutes"}.`}</p>
                       <Button type="button" variant="outline" className="mt-3 h-10 rounded-full" onClick={() => void copyPairingCode()}><Copy className="size-4" />{copied ? (rw ? "Byakoporowe" : "Copied") : (rw ? "Koporora kode" : "Copy code")}</Button>
                     </div>
                   ) : null}
@@ -305,7 +305,7 @@ function CloudBackupPage() {
                   </Button>
                 </div>
               ) : submitted || pending ? (
-                <div className="rounded-2xl bg-[#FFF7E9] p-4">
+                <div className="rounded-2xl bg-[#FFF7E9] p-4 dark:bg-amber-950/40">
                   <Clock3 className="mb-2 size-6 text-[#B7791F]" />
                   <h3 className="font-bold">{rw ? "Ubusabe bwoherejwe" : "Payment submitted"}</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Turimo kugenzura ko amafaranga yageze. Cloud izafungurwa tumaze kwemeza." : "Your payment is waiting for manual verification. Cloud backup will activate once we confirm receipt."}</p>
