@@ -1,18 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookUser, Cloud, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
+import { BookUser, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { toast } from "sonner";
-import { fullSync } from "@/lib/sync";
 import { useI18n } from "@/lib/i18n";
 import { isLoggedIn } from "@/lib/auth";
 import { enterAppMode, isAppMode } from "@/lib/app-mode";
 import { AuthCard } from "./AuthCard";
 import { useConnectivity } from "@/hooks/use-connectivity";
 import logo from "@/assets/ikayi-logo.png";
-
-const AUTO_SYNC_KEY = "ikayi-sync-mode";
 
 /**
  * App chrome: header + content + clean white bottom tab bar.
@@ -24,7 +19,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const online = useConnectivity();
   const [authed, setAuthed] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [syncSetupOpen, setSyncSetupOpen] = useState(false);
   const isLanding =
     path === "/welcome" ||
     path.startsWith("/welcome/") ||
@@ -55,24 +49,9 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const onAuthed = useCallback((isNewAccount = false) => {
+  const onAuthed = useCallback(() => {
     setAuthed(true);
-    if (isNewAccount) setSyncSetupOpen(true);
   }, []);
-  const finishSyncSetup = useCallback((enabled: boolean) => {
-    let saved = false;
-    try {
-      localStorage.setItem(AUTO_SYNC_KEY, enabled ? "auto" : "manual");
-      saved = true;
-    } catch {
-      toast.error(lang === "rw" ? "Ihitamo ntiryabitswe. Ongera ugerageze mu igenamiterere." : "Your choice could not be saved. Try again in Settings.");
-    }
-    setSyncSetupOpen(false);
-    if (enabled && saved) {
-      void fullSync().catch((error) => console.error("Initial automatic sync failed", error));
-      toast.success(lang === "rw" ? "Guhuza amakuru byikora byemejwe" : "Automatic sync enabled");
-    }
-  }, [lang]);
   const onOffline = useCallback(() => {
     sessionStorage.setItem("ikayi-device-mode", "1");
     setAuthed(true);
@@ -130,28 +109,10 @@ export function Shell({ children }: { children: ReactNode }) {
             </p>
           </div>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 shrink-0 gap-0 rounded-full bg-card p-0.5"
-          aria-label="Toggle language"
-          onClick={() => setLang(lang === "rw" ? "en" : "rw")}
-        >
-          <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-              lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-            }`}
-          >
-            EN
-          </span>
-          <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-              lang === "rw" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-            }`}
-          >
-            RW
-          </span>
-        </Button>
+        <div className="flex h-9 shrink-0 items-center rounded-full border bg-card p-0.5 shadow-sm" role="group" aria-label="Toggle language">
+          <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")} className={`h-full min-w-[38px] rounded-full px-2.5 text-[11px] font-bold transition-colors ${lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>EN</button>
+          <button type="button" aria-pressed={lang === "rw"} onClick={() => setLang("rw")} className={`h-full min-w-[38px] rounded-full px-2.5 text-[11px] font-bold transition-colors ${lang === "rw" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>RW</button>
+        </div>
       </header>
 
       <main className="px-4 pb-40 pt-3">{authed ? children : null}</main>
@@ -181,40 +142,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {!authed && <AuthCard onAuthed={onAuthed} onOffline={onOffline} />}
 
-      <Drawer
-        open={syncSetupOpen}
-        onOpenChange={(open) => {
-          if (!open) finishSyncSetup(false);
-        }}
-      >
-        <DrawerContent className="mx-auto max-w-md">
-          <DrawerHeader className="text-left">
-            <div className="mb-2 flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <Cloud className="size-5" />
-            </div>
-            <DrawerTitle>{lang === "rw" ? "Wifuza ko amakuru abikwa kuri murandasi?" : "Back up your data automatically?"}</DrawerTitle>
-            <DrawerDescription>
-              {lang === "rw"
-                ? "Iyo telefone ifite murandasi, Ikayi izajya ihuza amakuru yawe kugira ngo uzabashe kuyagarura igihe uhinduye telefone."
-                : "When your phone has internet, Ikayi will sync your data so you can restore it if you change phones."}
-            </DrawerDescription>
-          </DrawerHeader>
-          <div className="space-y-3 p-4 pb-8">
-            <Button className="h-12 w-full rounded-full" onClick={() => finishSyncSetup(true)}>
-              <Cloud className="size-4" />
-              {lang === "rw" ? "Emera kubika amakuru byikora" : "Enable automatic backup"}
-            </Button>
-            <Button variant="outline" className="h-12 w-full rounded-full" onClick={() => finishSyncSetup(false)}>
-              {lang === "rw" ? "Komeza utabishyizeho ubu" : "Continue without enabling it now"}
-            </Button>
-            <p className="px-2 text-center text-xs leading-relaxed text-muted-foreground">
-              {lang === "rw"
-                ? "Nuhitamo kutabikoresha, amakuru yawe azaguma kuri iyi telefone kugeza uyahuje n'andi ubwawe. Ushobora guhindura iri hitamo igihe icyo ari cyo cyose mu Igenamiterere."
-                : "If you skip, your data stays on this phone until you sync it manually. You can change this choice at any time in Settings."}
-            </p>
-          </div>
-        </DrawerContent>
-      </Drawer>
+
     </div>
   );
 }
