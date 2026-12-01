@@ -292,7 +292,7 @@ export function AuthCard({
         aria-modal="true"
         aria-label={rw ? "Injira muri Ikayi Yange" : "Sign in to Ikayi Yange"}
       >
-        <img src={logo} alt="Ikayi Yange" className="mx-auto size-20 rounded-2xl" />
+        <img src={logo} alt="Ikayi Yange" width="80" height="80" decoding="async" fetchPriority="high" className="mx-auto size-20 rounded-2xl" />
         <h2 className="mt-4 text-center text-xl font-bold sm:mt-5 sm:text-2xl">{title}</h2>
         <p className={`mb-5 mt-2 text-center text-sm text-muted-foreground ${mode === "login" ? "hidden" : ""}`}>
           {emailCodeStep
