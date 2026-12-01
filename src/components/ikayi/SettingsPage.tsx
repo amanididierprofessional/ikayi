@@ -5,6 +5,7 @@ import { Cloud, CloudOff, LogOut, MessageCircle, Phone, ShieldCheck, Trash2 } fr
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { clearDevice } from "@/lib/credit-db";
 import { useI18n } from "@/lib/i18n";
 import { isLoggedIn, signOutLocal } from "@/lib/auth";
