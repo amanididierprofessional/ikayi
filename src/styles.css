@@ -317,3 +317,8 @@
     transform: translateX(75%);
   }
 }
+
+
+/* Hide scrollbar chrome without disabling page or panel scrolling. */
+html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar, *::-webkit-scrollbar-thumb, *::-webkit-scrollbar-track { width: 0 !important; height: 0 !important; display: none !important; background: transparent !important; }
