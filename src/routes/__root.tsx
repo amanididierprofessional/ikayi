@@ -96,11 +96,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="rw" suppressHydrationWarning>
+    <html lang="rw" suppressHydrationWarning style={nativeBuild ? { backgroundColor: "#D75A1B" } : undefined}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: systemThemeBoot }} />
+        <style dangerouslySetInnerHTML={{ __html: `html,body{margin:0;min-height:100%;background:var(--background);color:var(--foreground)}${nativeBuild ? "body:has(.ikayi-android-intro:not([data-leaving])){background:#d75a1b}html:has(.ikayi-native-interface):not(:has(.ikayi-android-intro:not([data-leaving]))){background-color:var(--background)!important}" : ""}` }} />
         <HeadContent />
-        <style dangerouslySetInnerHTML={{ __html: `html,body{margin:0;min-height:100%;background:var(--background);color:var(--foreground)}` }} />
       </head>
       <body>
         {children}

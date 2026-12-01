@@ -41,6 +41,9 @@ export function fixAndroidStartup(root = process.cwd()) {
       items['android:windowSplashScreenAnimationDuration'] = '0';
       items['android:windowSplashScreenIconBackgroundColor'] = background;
     }
+    return setStyleItems(style, items);
+  }
+  function setStyleItems(style, items) {
     for (const [name, value] of Object.entries(items)) {
       const pattern = new RegExp(`<item\\s+name="${name}"[^>]*>[\\s\\S]*?<\\/item>`);
       const item = `<item name="${name}">${value}</item>`;
@@ -54,9 +57,12 @@ export function fixAndroidStartup(root = process.cwd()) {
     for (const file of fs.readdirSync(path.join(res, folder)).filter((name) => name.endsWith('.xml'))) {
       const target = path.join(res, folder, file);
       const source = fs.readFileSync(target, 'utf8');
-      if (stylePattern.test(source)) {
-        changes.push([target, source.replace(stylePattern, (style) => patchStyle(style, /-v(?:3[1-9]|[4-9]\d)/.test(folder), dark))]);
-      }
+      // Capacitor switches to AppTheme.NoActionBar before it creates the WebView.
+      const activityPattern = /<style\b(?=[^>]*\bname="AppTheme\.NoActionBar")[^>]*>[\s\S]*?<\/style>/;
+      const patched = source
+        .replace(stylePattern, (style) => patchStyle(style, /-v(?:3[1-9]|[4-9]\d)/.test(folder), dark))
+        .replace(activityPattern, (style) => setStyleItems(style, { 'android:windowBackground': background }));
+      if (patched !== source) changes.push([target, patched]);
     }
   }
   for (const [folder, color] of [['values', '#FAF8F5'], ['values-night', '#2B241F']]) {
