@@ -221,7 +221,8 @@ function CloudBackupPage() {
                     <p className="mt-1 text-xs leading-5 text-[#82756D]">{rw ? "Injira cyangwa ufungure konti hano kuri uru rubuga mbere yo gukomeza." : "Sign in or create your account here on the website before continuing."}</p>
                   </div>
                   <AuthCard onAuthed={() => setSignedIn(true)} />
-                </div>              ) : (
+                </div>
+              ) : (
                 <form className="space-y-3" onSubmit={submit}>
                   <label className="block space-y-1.5 text-xs font-semibold">
                     {rw ? "Amazina wakoresheje wishyura" : "Name used for the payment"}
