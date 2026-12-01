@@ -89,7 +89,7 @@ Deno.serve(async (request) => {
   }
 
   if (payload?.action === "redeem") {
-    const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const forwardedFor = request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const ipHash = await hashCode(`${serviceKey}:${forwardedFor}`);
     const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const { count: recentAttempts, error: rateError } = await admin
@@ -99,7 +99,8 @@ Deno.serve(async (request) => {
       .gt("attempted_at", cutoff);
     if (rateError) return json({ error: "pairing_service_not_ready" }, 503);
     if ((recentAttempts || 0) >= 8) return json({ error: "too_many_attempts" }, 429);
-    await admin.from("device_pairing_attempts").insert({ ip_hash: ipHash });
+    const { error: attemptInsertError } = await admin.from("device_pairing_attempts").insert({ ip_hash: ipHash });
+    if (attemptInsertError) return json({ error: "pairing_service_not_ready" }, 503);
     await admin.from("device_pairing_attempts").delete()
       .lt("attempted_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
 
