@@ -18,7 +18,7 @@ import {
   type LoginType,
 } from "@/lib/auth";
 import { ensureSupabase } from "@/lib/supabase";
-import logo from "@/assets/ikayi-logo.png";
+const logo = "/feather-app-icon-transparent-1024.png";
 
 type Mode = "login" | "signup" | "forgot" | "newpassword";
 
