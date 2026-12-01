@@ -133,7 +133,7 @@ function WelcomePage() {
   const features = [
     { icon: BookUser, title: t.f1t, body: t.f1d, tone: "bg-orange-50 text-orange-600" },
     { icon: HandCoins, title: t.f2t, body: t.f2d, tone: "bg-amber-50 text-amber-700" },
-    { icon: WifiOff, title: t.f3t, body: t.f3d, tone: "bg-sky-50 text-sky-700" },
+    { icon: WifiOff, title: t.f3t, body: t.f3d, tone: "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300" },
     { icon: Cloud, title: t.f4t, body: t.f4d, tone: "bg-emerald-50 text-emerald-700" },
   ];
 
@@ -144,8 +144,8 @@ function WelcomePage() {
   ];
 
   return (
-    <div className="min-h-dvh bg-[#FAF8F5] text-foreground">
-      <header className="sticky top-0 z-40 border-b border-black/5 bg-[#FAF8F5]/90 backdrop-blur-md">
+    <div className="min-h-dvh bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4 sm:h-16 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={logo} alt="" width="36" height="36" decoding="async" fetchPriority="high" className="size-9 rounded-xl" />
@@ -153,7 +153,7 @@ function WelcomePage() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {!Capacitor.isNativePlatform() && <Link to="/cloud-backup" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#E87828] px-3 text-[11px] font-bold text-white shadow-sm hover:bg-[#C85D17] sm:text-xs"><Cloud className="size-3.5" />Cloud Backup</Link>}
-            <div className="flex items-center gap-0.5 rounded-full border bg-white p-0.5 shadow-sm" aria-label={t.lang}>
+            <div className="flex items-center gap-0.5 rounded-full border bg-card p-0.5 shadow-sm" aria-label={t.lang}>
               <button type="button" onClick={() => setLang("en")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>EN</button>
               <button type="button" onClick={() => setLang("rw")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "rw" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>RW</button>
             </div>
@@ -172,18 +172,18 @@ function WelcomePage() {
           <Link to="/install-android" className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border bg-card px-5 py-3 text-sm font-semibold sm:w-auto">
             <Smartphone className="size-4" />{t.androidDownload}
           </Link>
-          <span className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border border-dashed border-[#C9BFB7] bg-white/70 px-5 py-3 text-sm font-semibold text-muted-foreground sm:w-auto"><Smartphone className="size-4" />Google Play · Coming soon</span>
+          <span className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border border-dashed border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground sm:w-auto"><Smartphone className="size-4" />Google Play · Coming soon</span>
         </div>
       </section>
 
       {!Capacitor.isNativePlatform() && (
         <section className="mx-auto max-w-5xl px-4 pt-5 sm:px-6 sm:pt-7">
-          <Link to="/cloud-backup" className="group flex flex-col gap-4 rounded-[18px] border border-[#F0C7A8] bg-[#FFF1E6] p-4 shadow-sm transition-colors hover:bg-[#FCE8D8] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <Link to="/cloud-backup" className="group flex flex-col gap-4 rounded-[18px] border border-[#F0C7A8] bg-[#FFF1E6] p-4 shadow-sm transition-colors hover:bg-[#FCE8D8] dark:border-border dark:bg-card dark:hover:bg-accent sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex items-start gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#E87828] text-white"><Cloud className="size-5" /></span>
               <div>
-                <p className="text-sm font-bold text-[#8F3D0B]">{lang === "rw" ? "Bika amakuru yawe kuri Cloud" : "Keep your credit book backed up"}</p>
-                <p className="mt-1 max-w-xl text-xs leading-5 text-[#81563D]">{lang === "rw" ? "Sobanukirwa na Cloud Backup, urebe gahunda n'uko wishyura ukoresheje Mobile Money." : "Learn how Cloud Backup protects your records, compare plans and see how to pay with Mobile Money."}</p>
+                <p className="text-sm font-bold text-[#8F3D0B] dark:text-foreground">{lang === "rw" ? "Bika amakuru yawe kuri Cloud" : "Keep your credit book backed up"}</p>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-[#81563D] dark:text-muted-foreground">{lang === "rw" ? "Sobanukirwa na Cloud Backup, urebe gahunda n'uko wishyura ukoresheje Mobile Money." : "Learn how Cloud Backup protects your records, compare plans and see how to pay with Mobile Money."}</p>
               </div>
             </div>
             <span className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#E87828] px-4 text-sm font-bold text-white group-hover:bg-[#C85D17]">{lang === "rw" ? "Menya byinshi" : "Explore Cloud Backup"}<ArrowRight className="size-4" /></span>
@@ -191,7 +191,7 @@ function WelcomePage() {
         </section>
       )}
 
-      <section className="border-y border-black/5 bg-white/60 py-10 sm:py-14">
+      <section className="border-y border-border bg-background py-10 sm:py-14">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.featuresTitle}</h2>
           <p className="mt-1 text-sm text-muted-foreground sm:text-base">{t.featuresSub}</p>
@@ -229,7 +229,7 @@ function WelcomePage() {
       <section className="border-y border-black/5 bg-primary/5 py-10 sm:py-12">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky-50 text-sky-700"><WifiOff className="size-6" /></span>
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"><WifiOff className="size-6" /></span>
             <div>
               <h2 className="text-xl font-bold sm:text-2xl">{t.offlineTitle}</h2>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{t.offlineBody}</p>
@@ -250,7 +250,7 @@ function WelcomePage() {
         </ul>
       </section>
 
-      <section className="border-t border-black/5 bg-white/70 py-12">
+      <section className="border-t border-border bg-background py-12">
         <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
           <h2 className="text-2xl font-bold sm:text-3xl">{t.ctaTitle}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t.ctaSub}</p>
@@ -261,12 +261,12 @@ function WelcomePage() {
             <Link to="/install-android" className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border bg-card px-5 text-sm font-semibold sm:w-auto">
               <Smartphone className="size-4" />{t.androidDownload}
             </Link>
-            <span className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border border-dashed border-[#C9BFB7] bg-white/70 px-5 py-3 text-sm font-semibold text-muted-foreground sm:w-auto"><Smartphone className="size-4" />Google Play · Coming soon</span>
+            <span className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border border-dashed border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground sm:w-auto"><Smartphone className="size-4" />Google Play · Coming soon</span>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-black/5 py-8">
+      <footer className="border-t border-border py-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-muted-foreground sm:flex-row sm:px-6 sm:text-left">
           <p>{t.footer}</p>
           <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
