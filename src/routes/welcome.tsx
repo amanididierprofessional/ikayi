@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useState } from "react";
 import {
+  ArrowRight,
   BookUser,
   Cloud,
   Download,
@@ -10,7 +11,7 @@ import {
   WifiOff,
   Zap,
 } from "lucide-react";
-import logo from "@/assets/ikayi-logo.png";
+const logo = "/feather-app-icon-transparent-1024.png";
 import { cn } from "@/lib/utils";
 import { enterAppMode, isNativePlatform } from "@/lib/app-mode";
 
@@ -159,7 +160,7 @@ function WelcomePage() {
             <span className="truncate text-base font-bold tracking-tight sm:text-lg">Ikayi Yange</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {!Capacitor.isNativePlatform() && <Link to="/cloud-backup" className="text-[11px] font-semibold text-primary hover:underline sm:text-xs">{lang === "rw" ? "Cloud backup" : "Cloud backup"}</Link>}
+            {!Capacitor.isNativePlatform() && <Link to="/cloud-backup" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#E87828] px-3 text-[11px] font-bold text-white shadow-sm hover:bg-[#C85D17] sm:text-xs"><Cloud className="size-3.5" />Cloud Backup</Link>}
             <div className="flex items-center gap-0.5 rounded-full border bg-white p-0.5 shadow-sm" aria-label={t.lang}>
               <button type="button" onClick={() => setLang("en")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>EN</button>
               <button type="button" onClick={() => setLang("rw")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "rw" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>RW</button>
@@ -183,6 +184,21 @@ function WelcomePage() {
           <button type="button" onClick={goApp} className="inline-flex min-h-12 w-full max-w-xs items-center justify-center rounded-full text-sm font-semibold text-primary underline-offset-2 hover:underline sm:w-auto">{t.open}</button>
         </div>
       </section>
+
+      {!Capacitor.isNativePlatform() && (
+        <section className="mx-auto max-w-5xl px-4 pt-5 sm:px-6 sm:pt-7">
+          <Link to="/cloud-backup" className="group flex flex-col gap-4 rounded-[18px] border border-[#F0C7A8] bg-[#FFF1E6] p-4 shadow-sm transition-colors hover:bg-[#FCE8D8] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="flex items-start gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#E87828] text-white"><Cloud className="size-5" /></span>
+              <div>
+                <p className="text-sm font-bold text-[#8F3D0B]">{lang === "rw" ? "Bika amakuru yawe kuri Cloud" : "Keep your credit book backed up"}</p>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-[#81563D]">{lang === "rw" ? "Sobanukirwa na Cloud Backup, urebe gahunda n'uko wishyura ukoresheje Mobile Money." : "Learn how Cloud Backup protects your records, compare plans and see how to pay with Mobile Money."}</p>
+              </div>
+            </div>
+            <span className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#E87828] px-4 text-sm font-bold text-white group-hover:bg-[#C85D17]">{lang === "rw" ? "Menya byinshi" : "Explore Cloud Backup"}<ArrowRight className="size-4" /></span>
+          </Link>
+        </section>
+      )}
 
       <section className="border-y border-black/5 bg-white/60 py-10 sm:py-14">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
