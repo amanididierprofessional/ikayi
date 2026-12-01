@@ -141,7 +141,7 @@
 }
 .bottom-nav {
   position: fixed;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
@@ -149,20 +149,20 @@
   align-items: center;
   justify-content: space-around;
   gap: 0;
-  width: calc(100% - 32px);
-  max-width: 416px;
+  width: 100%;
+  max-width: 448px;
   height: 64px;
-  padding: 7px 5px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--card);
-  box-shadow: 0 6px 24px oklch(0.28 0.03 45 / 0.10);
+  padding: 0 8px;
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--background);
+  box-shadow: 0 -1px 0 var(--border);
 }
 .bottom-nav-indicator {
   position: absolute;
-  top: 7px;
-  left: 5px;
-  width: calc((100% - 10px) / 3);
+  top: 8px;
+  left: 8px;
+  width: calc((100% - 16px) / 3);
   height: 48px;
   border-radius: 9999px;
   background: oklch(0.68 0.16 45 / 0.12);
@@ -185,12 +185,7 @@
   color: var(--muted-foreground);
   font-size: 10px;
   font-weight: 500;
-  transition: color 180ms ease, background-color 180ms ease;
-}
-.bottom-nav-link:hover,
-.bottom-nav-link:focus-visible {
-  background: oklch(0.68 0.16 45 / 0.10);
-  color: var(--primary);
+  transition: color 180ms ease;
 }
 .bottom-nav-link.is-active {
   color: var(--primary);
