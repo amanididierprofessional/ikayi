@@ -1,7 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BookUser, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { isLoggedIn } from "@/lib/auth";
 import { enterAppMode, isAppMode } from "@/lib/app-mode";
