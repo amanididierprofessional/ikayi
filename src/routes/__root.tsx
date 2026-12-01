@@ -90,7 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/feather-app-icon-transparent-1024.png", type: "image/png", sizes: "1024x1024" },
+      { rel: "icon", href: "/feather-app-icon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/feather-app-store-icon-1024.png" },
       {
         rel: "stylesheet",

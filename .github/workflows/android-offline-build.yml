@@ -45,6 +45,24 @@ jobs:
           done
           exit 1
 
+      - name: Generate and commit optimized in-app logo
+        run: |
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          source = Image.open("public/feather-app-icon-transparent-1024.png").convert("RGBA")
+          source.thumbnail((192, 192), Image.Resampling.LANCZOS)
+          source.save("public/feather-app-icon-192.png", optimize=True)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/feather-app-icon-192.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Add optimized app logo for fast loading"
+            git push
+          fi
+
       - name: Build the bundled native web app
         run: npm run build:native
         env:

@@ -4,7 +4,7 @@ import { BookUser, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useConnectivity } from "@/hooks/use-connectivity";
 
-const logo = "/feather-app-icon-transparent-1024.png";
+const logo = "/feather-app-icon-192.png";
 
 export function Shell({ children }: { children: ReactNode }) {
   const { lang, setLang, t } = useI18n();
@@ -21,7 +21,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="app-shell">
       <header className="app-header">
         <div className="flex min-w-0 items-center gap-3">
-          <img src={logo} alt="" width="44" height="44" decoding="async" fetchPriority="high" className="size-11 shrink-0 rounded-xl" />
+          <img src={logo} alt="" width="44" height="44" loading="eager" decoding="async" fetchPriority="high" className="size-11 shrink-0 rounded-xl" />
           <div className="min-w-0">
             <h1 className="truncate text-lg font-bold leading-tight">Ikayi Yange</h1>
             <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
