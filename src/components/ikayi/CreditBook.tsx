@@ -9,6 +9,7 @@ import {
   MessageSquare,
   X,
   CalendarDays,
+  WalletCards,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -102,12 +103,19 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
         )}
       </div>
 
-      <div className="rounded-2xl bg-ink p-4 text-ink-foreground shadow-card">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink p-4 text-ink-foreground shadow-card">
+        <div className="min-w-0 flex-1">
           <p className="text-xs text-ink-foreground/70">
             {query ? (rw ? `Ibisubizo (${filtered.length})` : `Results (${filtered.length})`) : t("total")}
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight">{fmt(total)}</p>
+        </div>
+        <div
+          aria-hidden="true"
+          className="relative flex size-[68px] shrink-0 items-center justify-center rounded-2xl bg-white/10"
+        >
+          <span className="absolute right-3 top-3 size-2 rounded-full bg-primary" />
+          <WalletCards className="size-9 text-ink-foreground/90" strokeWidth={1.6} />
         </div>
       </div>
 
