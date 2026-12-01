@@ -115,6 +115,12 @@ jobs:
           mark = app_mark.resize((900, 900), Image.Resampling.LANCZOS)
           foreground.alpha_composite(mark, ((1024 - mark.width) // 2, (1024 - mark.height) // 2))
           foreground.save(out / "icon-foreground.png")
+
+          # Android 12+ masks the outer part of the native splash drawable.
+          splash_icon = Image.new("RGBA", (512, 512))
+          splash_mark = app_mark.resize((176, 176), Image.Resampling.LANCZOS)
+          splash_icon.alpha_composite(splash_mark, (168, 168))
+          splash_icon.save(out / "android-splash-icon.png")
           Image.new("RGBA", (1024, 1024), "#FAF8F5").save(out / "icon-background.png")
           splash = Image.new("RGBA", (2732, 2732), "#FAF8F5")
           mark = app_mark.resize((560, 560), Image.Resampling.LANCZOS)
