@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { submitCloudBackupPayment, type BackupPlan } from "@/lib/cloud-backup";
-import { enterAppMode } from "@/lib/app-mode";
 const logo = "/feather-app-icon-transparent-1024.png";
 
 export const Route = createFileRoute("/cloud-backup")({
@@ -216,14 +215,13 @@ function CloudBackupPage() {
                   <p className="mt-1 text-xs leading-5 text-[#796B5A]">{rw ? "Turimo kugenzura ko amafaranga yageze. Cloud izafungurwa tumaze kwemeza." : "Your payment is waiting for manual verification. Cloud backup will activate once we confirm receipt."}</p>
                 </div>
               ) : signedIn === false ? (
-                <div className="rounded-2xl bg-[#F8F4EF] p-4">
-                  <p className="text-sm font-semibold">{rw ? "Injira mbere yo kwemeza ubwishyu" : "Sign in before confirming payment"}</p>
-                  <p className="mt-1 text-xs leading-5 text-[#82756D]">{rw ? "Koresha konti yawe ya Ikayi Yange." : "Use the same Ikayi account you use in the app."}</p>
-                  <Link to="/" onClick={() => enterAppMode()} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#D46B26] px-4 text-sm font-bold text-white">
-                    {rw ? "Fungura Ikayi winjire" : "Open Ikayi to sign in"} <ArrowRight className="size-4" />
-                  </Link>
-                </div>
-              ) : (
+                <div className="space-y-3">
+                  <div className="rounded-2xl bg-[#F8F4EF] p-4">
+                    <p className="text-sm font-semibold">{rw ? "Intambwe ya mbere: injira muri konti yawe" : "Step 1: sign in to your Ikayi account"}</p>
+                    <p className="mt-1 text-xs leading-5 text-[#82756D]">{rw ? "Injira cyangwa ufungure konti hano kuri uru rubuga mbere yo gukomeza." : "Sign in or create your account here on the website before continuing."}</p>
+                  </div>
+                  <AuthCard onAuthed={() => setSignedIn(true)} />
+                </div>              ) : (
                 <form className="space-y-3" onSubmit={submit}>
                   <label className="block space-y-1.5 text-xs font-semibold">
                     {rw ? "Amazina wakoresheje wishyura" : "Name used for the payment"}
