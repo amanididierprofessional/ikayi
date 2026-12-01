@@ -519,3 +519,79 @@ Continue from the current \`main\` branch; do not recreate today's work from scr
 The website sign-in form is **paused, not deleted**. Cloud Backup must read as a professional, sequential process rather than a crowded checkout panel. Payment remains manual and human-verified. Pairing codes are five numeric digits, one-time, short-lived, and rate-limited. The Supabase implementation is not considered live until it is deployed to the exact intended project and tested end-to-end.
 
 Preserve the user's UI decisions, protect local data, verify builds honestly, and report exactly what changed, what passed, and what remains.
+
+
+## 15. Earlier 1 December commits — the first two sessions and initial UI direction
+
+The GitHub API was queried using the full UTC date range for 1 December 2026. It returned **105 repository commits made before this handover document was added**, followed by the three new commits in Section 11. The list in Section 10 covers the later subset. The following earlier commits complete the same-day commit inventory and are important because they capture the initial UI, login, Premium, and payment architecture decisions discussed in the earlier sessions.
+
+### Initial app shell, bottom navigation, offline state, and summary card
+
+- [\`3e70eb5f9f57e6e7162a461c2763ee59f22e70ad\`](https://github.com/amanididierprofessional/ikayi/commit/3e70eb5f9f57e6e7162a461c2763ee59f22e70ad) — Clean white UI: flat bottom tab bar + pure white background.
+- [\`2fddb79256ac660864af71e97385fc095ad84f66\`](https://github.com/amanididierprofessional/ikayi/commit/2fddb79256ac660864af71e97385fc095ad84f66) — Restore full original i18n with long Kinyarwanda labels.
+- [\`9e1342e29b2d4fbde8c73cc215bb3b2ba0dec3b2\`](https://github.com/amanididierprofessional/ikayi/commit/9e1342e29b2d4fbde8c73cc215bb3b2ba0dec3b2) — Clean white UI + original Kinyarwanda labels + black add button.
+- [\`9e0ce93845c5ec6e733fea3baa905bf1d9ecc8d7\`](https://github.com/amanididierprofessional/ikayi/commit/9e0ce93845c5ec6e733fea3baa905bf1d9ecc8d7) — Restore i18n with short Kinyarwanda labels.
+- [\`c11f6a208adfbb108e10e345af84cdda7ad84255\`](https://github.com/amanididierprofessional/ikayi/commit/c11f6a208adfbb108e10e345af84cdda7ad84255) — UI polish: short Kinyarwanda nav labels + clean bottom bar + fixed add button.
+- [\`c9fcdae3f9f6f5ca0e933de1b40caf4a175c9602\`](https://github.com/amanididierprofessional/ikayi/commit/c9fcdae3f9f6f5ca0e933de1b40caf4a175c9602) — Clean white UI + short Kinyarwanda labels + black add button.
+- [\`8b42be0130f2fcc43ad937705b0a8ad93455a83e\`](https://github.com/amanididierprofessional/ikayi/commit/8b42be0130f2fcc43ad937705b0a8ad93455a83e) — Keep flat navigation with a smooth active page pill.
+- [\`0694fd28307785d1605261ae1d745fa12acc5359\`](https://github.com/amanididierprofessional/ikayi/commit/0694fd28307785d1605261ae1d745fa12acc5359) — Add a compact illustration to the Total Amount card.
+- [\`bf9ec9e16f80931e4ffb57222c00d583056cb1b3\`](https://github.com/amanididierprofessional/ikayi/commit/bf9ec9e16f80931e4ffb57222c00d583056cb1b3) — Debounce offline status for 30 seconds across route changes.
+- [\`81fb2a38d27deeb0b9e09856d37733d288ea3873\`](https://github.com/amanididierprofessional/ikayi/commit/81fb2a38d27deeb0b9e09856d37733d288ea3873) — Style rounded orange active navigation pill.
+- [\`c6b68f9434a021dc68c0e18d00b2b6553bacd3b3\`](https://github.com/amanididierprofessional/ikayi/commit/c6b68f9434a021dc68c0e18d00b2b6553bacd3b3) — Restore rounded sliding bottom navigation pill.
+- [\`f9161d685b0b8359372a935740976a0327168b59\`](https://github.com/amanididierprofessional/ikayi/commit/f9161d685b0b8359372a935740976a0327168b59) — Restore original Total Amount card background.
+- [\`2a67d7623138da063d0758062f61e1d37e2331d3\`](https://github.com/amanididierprofessional/ikayi/commit/2a67d7623138da063d0758062f61e1d37e2331d3) — CreditBook: clean total + fixed black Ongeraho umuntu button above bottom nav.
+- [\`104e8bd648858a2e3ffdcc02352175c48d93772a\`](https://github.com/amanididierprofessional/ikayi/commit/104e8bd648858a2e3ffdcc02352175c48d93772a) — CreditBook: clean total card + fixed black Ongeraho umuntu button above nav.
+- [\`6a92da3729aaf7c387a9edfbfbb61e92768674be\`](https://github.com/amanididierprofessional/ikayi/commit/6a92da3729aaf7c387a9edfbfbb61e92768674be) — Shell: clean white bottom tab bar with icons + labels.
+
+### Free local app, website-only Premium, and manual payment policy
+
+- [\`5466f9f61fac5c10535c0a8d22ebc389abd7c8ae\`](https://github.com/amanididierprofessional/ikayi/commit/5466f9f61fac5c10535c0a8d22ebc389abd7c8ae) — Remove app login gate and launch straight into local credit book.
+- [\`fa1d3346d9c174a644f9a4cdc3fd18148dd854ae\`](https://github.com/amanididierprofessional/ikayi/commit/fa1d3346d9c174a644f9a4cdc3fd18148dd854ae) — Preload the app mark and point the site favicon to the dedicated icon asset.
+- [\`0cc946ffb0118c691ed6e3f15382f65ac7f24bcd\`](https://github.com/amanididierprofessional/ikayi/commit/0cc946ffb0118c691ed6e3f15382f65ac7f24bcd) — Move Cloud Backup sign-in and account creation onto the website.
+- [\`cdb938666cb86f3152b41c61a11e0cb226b99721\`](https://github.com/amanididierprofessional/ikayi/commit/cdb938666cb86f3152b41c61a11e0cb226b99721) — Remove app sign-in gate and open the credit book immediately.
+- [\`512c0b4163d8e6a8b9eb88a1b62f0ba488e8773e\`](https://github.com/amanididierprofessional/ikayi/commit/512c0b4163d8e6a8b9eb88a1b62f0ba488e8773e) — Show a one-time Cloud Backup notice after ten credit-book operations.
+- [\`4ca58a9470ee05086e012fe5f95b0874bd64e51e\`](https://github.com/amanididierprofessional/ikayi/commit/4ca58a9470ee05086e012fe5f95b0874bd64e51e) — Make Cloud Backup card informational and remove in-app login controls.
+- [\`6d993f313b87e9523567a1e12d55193b7067c905\`](https://github.com/amanididierprofessional/ikayi/commit/6d993f313b87e9523567a1e12d55193b7067c905) — Make Ikayi usable without an app login.
+- [\`cf463cd3b91f0ff437b67f6955916ded6ea704b1\`](https://github.com/amanididierprofessional/ikayi/commit/cf463cd3b91f0ff437b67f6955916ded6ea704b1) — Count credit-book operations for Cloud Backup reminder.
+- [\`23d49feb5bf8376aa3e5ba3ea754cad7b07a63f1\`](https://github.com/amanididierprofessional/ikayi/commit/23d49feb5bf8376aa3e5ba3ea754cad7b07a63f1) — Restore Cloud Backup route effect and fix native redirect.
+- [\`81a4a27a24221c831b66ce4bf94c0afb093ea74e\`](https://github.com/amanididierprofessional/ikayi/commit/81a4a27a24221c831b66ce4bf94c0afb093ea74e) — Keep the reset confirmation drawer import.
+- [\`ecba9a4d3c701cd463e908a76652f017030a35c5\`](https://github.com/amanididierprofessional/ikayi/commit/ecba9a4d3c701cd463e908a76652f017030a35c5) — Include the Cloud Backup page in the public sitemap.
+- [\`df982c91e095b24feb49a4df5473ed9af05338c1\`](https://github.com/amanididierprofessional/ikayi/commit/df982c91e095b24feb49a4df5473ed9af05338c1) — Make Cloud Backup payment page website-only and use the new Ikayi mark.
+- [\`928eae471f12d7ea2c78172f263165a37498c667\`](https://github.com/amanididierprofessional/ikayi/commit/928eae471f12d7ea2c78172f263165a37498c667) — Promote Cloud Backup near the top of the Ikayi website.
+- [\`eb9e16d3c5e6578f749ecd4f2fcbc30e63a44132\`](https://github.com/amanididierprofessional/ikayi/commit/eb9e16d3c5e6578f749ecd4f2fcbc30e63a44132) — Move Cloud Backup purchase details to the website.
+- [\`8a1e9f15b82891a9b77335c637b76990ee56597a\`](https://github.com/amanididierprofessional/ikayi/commit/8a1e9f15b82891a9b77335c637b76990ee56597a) — Add Play-safe Premium discovery from Cloud Backup settings.
+- [\`003d7c8f29e2b184c02e395a13509b62760e05bc\`](https://github.com/amanididierprofessional/ikayi/commit/003d7c8f29e2b184c02e395a13509b62760e05bc) — Clarify local-only storage before Cloud Backup activation.
+- [\`ad6513e461a975054e3d93603eac78d34c279ddf\`](https://github.com/amanididierprofessional/ikayi/commit/ad6513e461a975054e3d93603eac78d34c279ddf) — Harden payment confirmation form and mobile autofill.
+- [\`55c509a0919f95b9c22f988e9244c3f972dc70ac\`](https://github.com/amanididierprofessional/ikayi/commit/55c509a0919f95b9c22f988e9244c3f972dc70ac) — Skip website payment checks inside native app.
+- [\`2f4141413a9c8af981da032ab7622c4ecba12bf5\`](https://github.com/amanididierprofessional/ikayi/commit/2f4141413a9c8af981da032ab7622c4ecba12bf5) — Hide website payment entry from native Android.
+- [\`68289e9d40ca746a2f5d2966811f539219991457\`](https://github.com/amanididierprofessional/ikayi/commit/68289e9d40ca746a2f5d2966811f539219991457) — Keep manual payment checkout outside the Android app.
+- [\`d246b250697d9862cbdafd8a4398c60f72c953c6\`](https://github.com/amanididierprofessional/ikayi/commit/d246b250697d9862cbdafd8a4398c60f72c953c6) — Add Cloud Backup payment review to admin dashboard.
+- [\`4d2ea2ee764b80c262dc384a1ba850bca713b65e\`](https://github.com/amanididierprofessional/ikayi/commit/4d2ea2ee764b80c262dc384a1ba850bca713b65e) — Add Cloud Backup portal entry to public website.
+- [\`8a0abe036d2a94925072a9cf41c47c8573074db4\`](https://github.com/amanididierprofessional/ikayi/commit/8a0abe036d2a94925072a9cf41c47c8573074db4) — Gate Android cloud sync behind verified Cloud Backup access.
+- [\`1bd13fbe8c803e8fbf402f58718174ddf6d848ed\`](https://github.com/amanididierprofessional/ikayi/commit/1bd13fbe8c803e8fbf402f58718174ddf6d848ed) — Require verified Cloud Backup access before syncing.
+- [\`c393f581061979a6a30eb9e6eef36c48914c2171\`](https://github.com/amanididierprofessional/ikayi/commit/c393f581061979a6a30eb9e6eef36c48914c2171) — Refine language switcher and remove in-app cloud purchase onboarding.
+- [\`ee5af3a2ac89182e391e51bfd6eec22759a09105\`](https://github.com/amanididierprofessional/ikayi/commit/ee5af3a2ac89182e391e51bfd6eec22759a09105) — Polish login actions and remove login tagline.
+- [\`1c653761b425bfa58ea60225f9b584c098885ad4\`](https://github.com/amanididierprofessional/ikayi/commit/1c653761b425bfa58ea60225f9b584c098885ad4) — Hide visible scrollbars across Ikayi pages.
+- [\`922db6e3b16b7d3a2c2e0948bfd4cfaefae37bc5\`](https://github.com/amanididierprofessional/ikayi/commit/922db6e3b16b7d3a2c2e0948bfd4cfaefae37bc5) — Add secure Cloud Backup payment review schema.
+- [\`67700df39aed9f5890eef69e0cd644baf574f2f3\`](https://github.com/amanididierprofessional/ikayi/commit/67700df39aed9f5890eef69e0cd644baf574f2f3) — Add Premium website Cloud Backup payment portal.
+- [\`6ec88ccc2f5f1fd4906f13af7d9c60d6d64364cb\`](https://github.com/amanididierprofessional/ikayi/commit/6ec88ccc2f5f1fd4906f13af7d9c60d6d64364cb) — Add Cloud Backup access and payment helpers.
+- [\`c6a88b47e13638b58b52388a3f9edabce77929c2\`](https://github.com/amanididierprofessional/ikayi/commit/c6a88b47e13638b58b52388a3f9edabce77929c2) — Add new icon for different devices.
+- [\`2c4010524a360a8df0fabd71a82f3dcc2edbb6d7\`](https://github.com/amanididierprofessional/ikayi/commit/2c4010524a360a8df0fabd71a82f3dcc2edbb6d7) — Fix login action button JSX.
+- [\`f4d6d9648717e17175af9ec861d69d12fb72a89d\`](https://github.com/amanididierprofessional/ikayi/commit/f4d6d9648717e17175af9ec861d69d12fb72a89d) — Clean unused shell button import.
+- [\`4601d242a48473ca8a455bf654fac45b37354b13\`](https://github.com/amanididierprofessional/ikayi/commit/4601d242a48473ca8a455bf654fac45b37354b13) — Remove remaining login tagline footer.
+
+### Additional notes from this earlier work
+
+- The app login gate was intentionally removed so the basic local credit book opens directly. Do not reintroduce a mandatory login gate for ordinary local credit-book use.
+- Cloud Backup account creation/sign-in was moved to the public website at that stage. The latest decision now temporarily hides that website form; it does not reverse the decision to keep the normal app login-free.
+- The in-app Cloud Backup card is informational. Cloud Backup purchase/payment details remain on the website, not inside the Android app.
+- Native Android should not run website payment checks or show website checkout entry points. Keep the manual Mobile Money checkout outside the native app.
+- Android cloud sync is gated by verified Cloud Backup access. A normal local credit book must continue working without that entitlement.
+- The admin dashboard is part of the payment-review workflow. Only an authorized admin should approve a payment and activate access.
+- A one-time Cloud Backup notice was introduced after ten credit-book operations. Preserve its one-time nature and avoid showing it on every visit.
+- Cloud Backup must clearly state that ordinary records are stored locally before a user activates cloud backup.
+- Platform-specific app icons were introduced for Android; keep them aligned with the app mark.
+- The public Cloud Backup route belongs in the sitemap and public website navigation.
+- The earlier navigation iterations briefly experimented with shorter Kinyarwanda labels, then restored the full original labels. The full original Kinyarwanda wording is intentional and should not be shortened without a fresh user request.
+- The user's initial constraint was to preserve the flat navigation and smooth rounded active-page pill, restore the Total Amount card background, add the small right-side illustration, and delay offline confirmation for 30 seconds. Later sizing/accessibility requests raised the Add Person action and adjusted bottom-nav dimensions; these later requests should be followed while retaining the same visual language.
+
