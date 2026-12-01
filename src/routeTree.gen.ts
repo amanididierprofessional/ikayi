@@ -65,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/cloud-backup': typeof CloudBackupRoute
   '/i-owe': typeof IOweRoute
   '/install-android': typeof InstallAndroidRoute
   '/settings': typeof SettingsRoute
@@ -74,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/cloud-backup': typeof CloudBackupRoute
   '/i-owe': typeof IOweRoute
   '/install-android': typeof InstallAndroidRoute
   '/settings': typeof SettingsRoute

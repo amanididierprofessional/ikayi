@@ -63,6 +63,11 @@ jobs:
             git push
           fi
 
+      - name: Verify Cloud Backup route is registered
+        run: |
+          grep -F "CloudBackupRouteImport" src/routeTree.gen.ts
+          grep -F "CloudBackupRoute: CloudBackupRoute" src/routeTree.gen.ts
+
       - name: Build the bundled native web app
         run: npm run build:native
         env:
