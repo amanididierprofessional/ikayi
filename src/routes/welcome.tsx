@@ -159,7 +159,7 @@ function WelcomePage() {
             <span className="truncate text-base font-bold tracking-tight sm:text-lg">Ikayi Yange</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Link to="/cloud-backup" className="text-[11px] font-semibold text-primary hover:underline sm:text-xs">{lang === "rw" ? "Cloud backup" : "Cloud backup"}</Link>
+            {!Capacitor.isNativePlatform() && <Link to="/cloud-backup" className="text-[11px] font-semibold text-primary hover:underline sm:text-xs">{lang === "rw" ? "Cloud backup" : "Cloud backup"}</Link>}
             <div className="flex items-center gap-0.5 rounded-full border bg-white p-0.5 shadow-sm" aria-label={t.lang}>
               <button type="button" onClick={() => setLang("en")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>EN</button>
               <button type="button" onClick={() => setLang("rw")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", lang === "rw" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>RW</button>
