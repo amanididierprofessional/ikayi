@@ -42,7 +42,7 @@ Deno.serve(async (request) => {
 
   if (payload?.action === "create") {
     const bearer = request.headers.get("Authorization") || "";
-    const token = bearer.replace(/^Bearer\\s+/i, "");
+    const token = bearer.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "sign_in_required" }, 401);
 
     const userClient = createClient(url, anonKey, {
