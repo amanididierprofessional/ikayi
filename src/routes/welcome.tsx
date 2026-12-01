@@ -46,7 +46,7 @@ const copy = {
     howTitle: "How it works",
     howSub: "Three steps. Ready in minutes.",
     ctaTitle: "Start free today",
-    ctaSub: "Install free. Your records stay on your phone. Verified Premium accounts can use Cloud Backup."
+    ctaSub: "Install free. Your records stay on your phone. Verified Premium accounts can use Cloud Backup.",
     footer: "Ikayi Yange · Your credit book",
     contact: "Help",
     f1t: "Who owes you",
@@ -54,17 +54,17 @@ const copy = {
     f2t: "Who you owe",
     f2d: "Suppliers and people you still need to pay.",
     f3t: "Works offline",
-    f3d: "No signal? Keep writing. Your records stay on this phone."
+    f3d: "No signal? Keep writing. Your records stay on this phone.",
     f4t: "Premium cloud backup",
-    f4d: "Verified Premium accounts can back up and restore records across phones."
+    f4d: "Verified Premium accounts can back up and restore records across phones.",
     s1t: "Install",
     s1d: "Add Ikayi Yange to your phone.",
     s2t: "Add people",
     s2d: "Who owes you and who you owe, with optional deadlines.",
     s3t: "Track & protect",
-    s3d: "Record payments. Keep a clear local record of every balance."
+    s3d: "Record payments. Keep a clear local record of every balance.",
     offlineTitle: "No internet? No problem.",
-    offlineBody: "Debts and payments stay on your phone. Cloud Backup is a separate Premium service for verified accounts."
+    offlineBody: "Debts and payments stay on your phone. Cloud Backup is a separate Premium service for verified accounts.",
     roadmapTitle: "Roadmap",
     r1: "Credit book (who owes you / who you owe)",
     r2: "Cloud sync across phones",
@@ -83,7 +83,7 @@ const copy = {
     howTitle: "Uko bikora",
     howSub: "Intambwe eshatu. Umererwa neza vuba.",
     ctaTitle: "Tangira ubuntu uyu munsi",
-    ctaSub: "Shyiramo ku buntu. Amakuru aguma kuri telefone yawe. Konti za Premium zemejwe zishobora gukoresha Cloud Backup."
+    ctaSub: "Shyiramo ku buntu. Amakuru aguma kuri telefone yawe. Konti za Premium zemejwe zishobora gukoresha Cloud Backup.",
     footer: "Ikayi Yange · Ikayi y'amadeni yawe",
     contact: "Ubufasha",
     f1t: "Abandimo amadeni",
@@ -91,17 +91,17 @@ const copy = {
     f2t: "Abo ndimo amadeni",
     f2d: "Abo ndimo amadeni — menya balance n'ubwishyu.",
     f3t: "Ikora nta murandasi",
-    f3d: "Nta murandasi? Komeza wandike. Amakuru aguma kuri telefone yawe."
+    f3d: "Nta murandasi? Komeza wandike. Amakuru aguma kuri telefone yawe.",
     f4t: "Cloud Backup ya Premium",
-    f4d: "Konti za Premium zemejwe zishobora kubika no kugarura amakuru kuri telefone zitandukanye."
+    f4d: "Konti za Premium zemejwe zishobora kubika no kugarura amakuru kuri telefone zitandukanye.",
     s1t: "Shyiramo",
     s1d: "Ongeraho Ikayi Yange kuri telefone yawe.",
     s2t: "Ongeraho abantu",
     s2d: "Abandimo amadeni n'abo ndimo, n'igihe niba ushaka.",
     s3t: "Kurikirana & urinde amakuru",
-    s3d: "Andika ubwishyu kandi ugire amateka asobanutse y'amadeni."
+    s3d: "Andika ubwishyu kandi ugire amateka asobanutse y'amadeni.",
     offlineTitle: "Nta murandasi? Nta kibazo.",
-    offlineBody: "Amadeni n'ubwishyu biguma kuri telefone yawe. Cloud Backup ni serivisi ya Premium igenewe konti zemejwe."
+    offlineBody: "Amadeni n'ubwishyu biguma kuri telefone yawe. Cloud Backup ni serivisi ya Premium igenewe konti zemejwe.",
     roadmapTitle: "Uko tugiye",
     r1: "Ikayi y'amadeni (Abandimo amadeni / Abo ndimo amadeni)",
     r2: "Cloud sync kuri telefone nyinshi",
