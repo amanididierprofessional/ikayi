@@ -308,7 +308,7 @@ function CloudBackupPage() {
                 <div className="rounded-2xl bg-[#FFF7E9] p-4 dark:bg-amber-950/40">
                   <Clock3 className="mb-2 size-6 text-[#B7791F]" />
                   <h3 className="font-bold">{rw ? "Ubusabe bwoherejwe" : "Payment submitted"}</h3>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Turimo kugenzura ko amafaranga yageze. Cloud izafungurwa tumaze kwemeza." : "Your payment is waiting for manual verification. Cloud backup will activate once we confirm receipt."}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Turimo kugenzura ko amafaranga yageze. Cloud izafungurwa tumaze kwemeza." : "Your payment is waiting for manual verification. Cloud backup will activate once we confirm receipt."}</p><Button type="button" variant="outline" className="mt-3 h-10 rounded-full" onClick={() => window.location.reload()}>{rw ? "Ongera urebe uko bihagaze" : "Refresh payment status"}</Button>
                 </div>
               ) : signedIn === false ? (
                 <div className="space-y-3">
@@ -340,7 +340,7 @@ function CloudBackupPage() {
                   <p className="text-center text-[10px] leading-4 text-muted-foreground">{rw ? "Ntituzafungura cloud kugeza tumaze kugenzura ko twakiriye amafaranga." : "Your backup is only activated after we manually verify the payment."}</p>
                 </form>
               )}
-              {error && (active || submitted || pending || signedIn === false) && <p role="alert" className="mt-3 text-xs text-red-600">{error}</p>}
+              {error && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 p-3 text-xs font-medium text-red-700 dark:text-red-300">{error}</p>}
             </section>
           </aside>
         </div>
