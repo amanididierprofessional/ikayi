@@ -258,8 +258,7 @@
 .dark .app-shell .text-black,
 .dark .app-shell .text-gray-900,
 .dark .app-shell .text-stone-900,
-.dark .app-shell .text-neutral-900,
-.dark .app-shell .text-[#382B24] {
+.dark .app-shell .text-neutral-900 {
   color: var(--foreground) !important;
 }
 
