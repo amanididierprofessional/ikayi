@@ -54,6 +54,7 @@ Deno.serve(async (request) => {
     });
     const { data: authData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !authData.user) return json({ error: "sign_in_required" }, 401);
+    if (!authData.user.email) return json({ error: "email_required_for_pairing" }, 400);
 
     const { data: entitlement, error: entitlementError } = await admin
       .from("cloud_backup_access")
