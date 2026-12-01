@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Clock3, Cloud, Copy,
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { submitCloudBackupPayment, type BackupPlan } from "@/lib/cloud-backup";
+import { enterAppMode } from "@/lib/app-mode";
 import logo from "@/assets/ikayi-logo.png";
 
 export const Route = createFileRoute("/cloud-backup")({
@@ -100,6 +102,19 @@ function CloudBackupPage() {
     }
     setSubmitted(true);
     setPending(true);
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAF8F5] px-6 text-center text-[#382B24]">
+        <div className="max-w-sm rounded-3xl border border-[#EAE2D9] bg-white p-6 shadow-sm">
+          <Cloud className="mx-auto size-9 text-[#D46B26]" />
+          <h1 className="mt-4 text-xl font-bold">{rw ? "Cloud backup" : "Cloud backup"}</h1>
+          <p className="mt-2 text-sm leading-6 text-[#82756D]">{rw ? "Ushobora gukoresha cloud backup kuri konti yawe iyo yamaze kwemezwa. Gucunga ubwishyu ntibibera muri iyi app." : "You can use cloud backup here after it has been activated for your account. Payment management is not available inside this app."}</p>
+          <Link to="/" className="mt-5 inline-flex h-11 items-center justify-center rounded-full bg-[#D46B26] px-5 text-sm font-bold text-white">{rw ? "Subira muri Ikayi" : "Return to Ikayi"}</Link>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -244,7 +259,7 @@ function CloudBackupPage() {
                 <div className="rounded-2xl bg-[#F8F4EF] p-4">
                   <p className="text-sm font-semibold">{rw ? "Injira mbere yo kwemeza ubwishyu" : "Sign in before confirming payment"}</p>
                   <p className="mt-1 text-xs leading-5 text-[#82756D]">{rw ? "Koresha konti yawe ya Ikayi Yange." : "Use the same Ikayi account you use in the app."}</p>
-                  <Link to="/" className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#D46B26] px-4 text-sm font-bold text-white">
+                  <Link to="/" onClick={() => enterAppMode()} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#D46B26] px-4 text-sm font-bold text-white">
                     {rw ? "Fungura Ikayi winjire" : "Open Ikayi to sign in"} <ArrowRight className="size-4" />
                   </Link>
                 </div>
