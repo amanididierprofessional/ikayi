@@ -221,6 +221,19 @@ jobs:
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
 
+      - name: Verify APK signature, package identity, and archive integrity
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          test -n "$AAPT"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$AAPT" dump badging "$APK" | tee /tmp/ikayi-badging.txt
+          grep -F "package: name='com.ikayiyange.app'" /tmp/ikayi-badging.txt
+          unzip -t "$APK"
+          sha256sum "$APK"
+
       - name: Upload installable debug APK artifact
         uses: actions/upload-artifact@v4
         with:

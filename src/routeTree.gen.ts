@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CloudBackupRouteImport } from './routes/cloud-backup'
 import { Route as IOweRouteImport } from './routes/i-owe'
 import { Route as InstallAndroidRouteImport } from './routes/install-android'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -19,6 +20,11 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CloudBackupRoute = CloudBackupRouteImport.update({
+  id: '/cloud-backup',
+  path: '/cloud-backup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -50,6 +56,7 @@ const WelcomeRoute = WelcomeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/cloud-backup': typeof CloudBackupRoute
   '/i-owe': typeof IOweRoute
   '/install-android': typeof InstallAndroidRoute
   '/settings': typeof SettingsRoute
@@ -75,13 +82,14 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
+    '/' | '/admin' | '/cloud-backup' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
+  to: '/' | '/admin' | '/cloud-backup' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/cloud-backup'
     | '/i-owe'
     | '/install-android'
     | '/settings'
@@ -91,6 +99,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  CloudBackupRoute: typeof CloudBackupRoute
   IOweRoute: typeof IOweRoute
   InstallAndroidRoute: typeof InstallAndroidRoute
   SettingsRoute: typeof SettingsRoute
@@ -104,6 +113,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cloud-backup': {
+      id: '/cloud-backup'
+      path: '/cloud-backup'
+      fullPath: '/cloud-backup'
+      preLoaderRoute: typeof CloudBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -147,6 +163,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  CloudBackupRoute: CloudBackupRoute,
   IOweRoute: IOweRoute,
   InstallAndroidRoute: InstallAndroidRoute,
   SettingsRoute: SettingsRoute,
