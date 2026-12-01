@@ -40,7 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <span className="bottom-nav-indicator" aria-hidden="true" style={{ transform: `translateX(${tabs.findIndex(({ to }) => (to === "/" ? path === "/" : path.startsWith(to))) * 100}%)` }} />
         {tabs.map(({ to, label, icon: Icon }) => {
           const active = to === "/" ? path === "/" : path.startsWith(to);
-          return <Link key={to} to={to} aria-label={label} aria-current={active ? "page" : undefined} className={`bottom-nav-link ${active ? "is-active" : ""}`}><Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} /><span className="truncate leading-none">{label}</span></Link>;
+          return <Link key={to} to={to} data-guide-target={to === "/" ? "customers" : to === "/i-owe" ? "suppliers" : "settings"} aria-label={label} aria-current={active ? "page" : undefined} className={`bottom-nav-link ${active ? "is-active" : ""}`}><Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} /><span className="truncate leading-none">{label}</span></Link>;
         })}
       </nav>
     </div>

@@ -382,3 +382,88 @@
 /* Hide scrollbar chrome without disabling page or panel scrolling. */
 html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar, *::-webkit-scrollbar-thumb, *::-webkit-scrollbar-track { width: 0 !important; height: 0 !important; display: none !important; background: transparent !important; }
+
+.ikayi-android-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background: #d75a1b;
+  color: white;
+  transition: transform 680ms cubic-bezier(.45, 0, .2, 1);
+}
+.ikayi-android-intro[data-leaving] { transform: translate3d(0, -105%, 0); }
+.ikayi-android-intro img { animation: ikayi-feather-arrive 1150ms cubic-bezier(.37, .02, .28, 1) both; }
+.ikayi-android-intro h1 { margin: 6px 0 0; font-size: clamp(1.85rem, 7vw, 2.5rem); font-weight: 800; animation: ikayi-intro-copy 460ms 960ms ease-out both; }
+.ikayi-android-intro p { margin: 0; animation: ikayi-intro-copy 330ms 1200ms ease-out both; }
+@keyframes ikayi-feather-arrive {
+  from { transform: translateY(-34dvh) scale(.83); }
+  to { transform: translateY(0) scale(1); }
+}
+@keyframes ikayi-intro-copy {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ikayi-tour-scrim { position: fixed; z-index: 45; inset: 0; overflow: hidden; }
+.ikayi-tour-scrim:not(:has(.ikayi-tour-spotlight)) { background: rgb(31 20 14 / 65%); }
+.ikayi-tour-spotlight {
+  position: absolute;
+  border: 2px dashed #ffb47c;
+  border-radius: 999px;
+  box-shadow: 0 0 0 150vmax rgb(31 20 14 / 65%);
+  transition: left 410ms cubic-bezier(.22, 1, .36, 1),
+    top 410ms cubic-bezier(.22, 1, .36, 1),
+    width 410ms cubic-bezier(.22, 1, .36, 1),
+    height 410ms cubic-bezier(.22, 1, .36, 1);
+}
+.ikayi-guide-panel {
+  position: fixed;
+  z-index: 46;
+  left: 50%;
+  bottom: calc(174px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(350px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ikayi-android-intro, .ikayi-tour-spotlight { transition: none; }
+  .ikayi-android-intro img, .ikayi-android-intro h1, .ikayi-android-intro p { animation: none; }
+}
+
+:root:not(.dark) .ikayi-native-interface .app-shell {
+  --background: #faf8f5;
+}
+.ikayi-native-interface .app-header {
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+}
+.ikayi-native-interface .bottom-nav {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: calc(100% - 24px);
+  max-width: 424px;
+  height: 76px;
+  padding: 8px;
+  border: 1px solid color-mix(in oklab, var(--ink-foreground) 15%, transparent);
+  border-radius: 999px;
+  background: #35251e;
+  box-shadow: var(--shadow-card);
+}
+.ikayi-native-interface .bottom-nav-indicator {
+  background: #ff9a58;
+}
+.ikayi-native-interface .bottom-nav-link {
+  color: #f2e3d8;
+}
+.ikayi-native-interface .bottom-nav-link.is-active {
+  color: #2a180e;
+  background: transparent;
+}
