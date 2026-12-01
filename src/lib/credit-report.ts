@@ -1,156 +1,181 @@
-import { db, type PartyKind } from "@/lib/credit-db";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
+import { db, type Entry, type Party, type PartyKind } from "@/lib/credit-db";
 
-type ReportRow = {
-  number: number;
-  name: string;
-  phone: string;
-  balance: number;
-  lastActivity: number;
-};
+type ReportPerson = Party & { balance: number; debtTotal: number; paidTotal: number; lastActivity: number };
+type ReportSection = { kind: PartyKind; people: ReportPerson[]; entries: Array<Entry & { personName: string; entryType: "Debt" | "Payment" }> };
 
-type ReportPage = {
-  kind: PartyKind;
-  rows: ReportRow[];
-  total: number;
-  pageInSection: number;
-  pagesInSection: number;
-};
-
-const PAGE_WIDTH = 595;
-const PAGE_HEIGHT = 842;
-const ROWS_PER_PAGE = 21;
-
-function ascii(value: string): string {
-  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?");
-}
-
-function pdfString(value: string): string {
-  return ascii(value).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-}
+const ORANGE: [number, number, number] = [226, 112, 39];
+const INK: [number, number, number] = [54, 43, 35];
+const MUTED: [number, number, number] = [125, 111, 101];
+const PALE: [number, number, number] = [255, 244, 235];
+const BORDER: [number, number, number] = [235, 229, 223];
 
 function money(value: number): string {
   return `${Math.round(value).toLocaleString("en-US")} RWF`;
 }
 
-function shortDate(value: number): string {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("en-GB");
+function dateLabel(value: number): string {
+  return value ? new Date(value).toLocaleDateString("en-GB") : "—";
 }
 
-function color(hex: string): string {
-  const clean = hex.replace("#", "");
-  const values = [0, 2, 4].map((i) => (parseInt(clean.slice(i, i + 2), 16) / 255).toFixed(3));
-  return values.join(" ");
+function makeSection(kind: PartyKind, parties: Party[], debts: Entry[], payments: Entry[]): ReportSection {
+  const selected = parties.filter((party) => party.kind === kind);
+  const people = selected.map((party) => {
+    const personDebts = debts.filter((entry) => entry.partyId === party.id);
+    const personPayments = payments.filter((entry) => entry.partyId === party.id);
+    const debtTotal = personDebts.reduce((sum, entry) => sum + entry.amount, 0);
+    const paidTotal = personPayments.reduce((sum, entry) => sum + entry.amount, 0);
+    const lastActivity = Math.max(party.createdAt, ...personDebts.map((entry) => entry.createdAt), ...personPayments.map((entry) => entry.createdAt));
+    return { ...party, debtTotal, paidTotal, balance: debtTotal - paidTotal, lastActivity };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+
+  const names = new Map(selected.map((party) => [party.id, party.name]));
+  const entries = [
+    ...debts.filter((entry) => names.has(entry.partyId)).map((entry) => ({ ...entry, personName: names.get(entry.partyId)!, entryType: "Debt" as const })),
+    ...payments.filter((entry) => names.has(entry.partyId)).map((entry) => ({ ...entry, personName: names.get(entry.partyId)!, entryType: "Payment" as const })),
+  ].sort((a, b) => a.createdAt - b.createdAt);
+
+  return { kind, people, entries };
 }
 
-function text(
-  commands: string[],
-  x: number,
-  top: number,
-  size: number,
-  value: string,
-  shade = "#382B24",
-  bold = false,
-) {
-  commands.push(`${color(shade)} rg BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x} ${PAGE_HEIGHT - top} Tm (${pdfString(value)}) Tj ET`);
+function addHeader(doc: jsPDF, title: string, subtitle: string, pageDate: string) {
+  const width = doc.internal.pageSize.getWidth();
+  doc.setFillColor(...ORANGE);
+  doc.rect(0, 0, width, 5, "F");
+  doc.setTextColor(...INK);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(17);
+  doc.text("IKAYI YANGE", 14, 19);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(...MUTED);
+  doc.text("YOUR EVERYDAY CREDIT BOOK", 14, 25);
+  doc.setFontSize(8);
+  doc.text(pageDate, width - 14, 20, { align: "right" });
+  doc.setDrawColor(...BORDER);
+  doc.line(14, 30, width - 14, 30);
+  doc.setTextColor(...INK);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15);
+  doc.text(title, 14, 42);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...MUTED);
+  doc.text(subtitle, 14, 48);
 }
 
-function rect(commands: string[], x: number, top: number, width: number, height: number, shade: string) {
-  commands.push(`${color(shade)} rg ${x} ${PAGE_HEIGHT - top - height} ${width} ${height} re f`);
+function addHero(doc: jsPDF, peopleCount: number, balance: number, entryCount: number, startY = 56) {
+  const width = doc.internal.pageSize.getWidth() - 28;
+  const gap = 3;
+  const cardWidth = (width - gap * 2) / 3;
+  const values = [
+    { label: "PEOPLE", value: String(peopleCount) },
+    { label: "OUTSTANDING", value: money(balance) },
+    { label: "ACTIVITIES", value: String(entryCount) },
+  ];
+  values.forEach((item, index) => {
+    const x = 14 + index * (cardWidth + gap);
+    doc.setFillColor(...PALE);
+    doc.roundedRect(x, startY, cardWidth, 23, 2.5, 2.5, "F");
+    doc.setTextColor(...MUTED);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.5);
+    doc.text(item.label, x + 4, startY + 7);
+    doc.setTextColor(index === 1 ? ORANGE[0] : INK[0], index === 1 ? ORANGE[1] : INK[1], index === 1 ? ORANGE[2] : INK[2]);
+    doc.setFontSize(item.value.length > 15 ? 8 : 11);
+    doc.text(item.value, x + 4, startY + 16);
+  });
 }
 
-function line(commands: string[], x1: number, top: number, x2: number, shade = "#E9E2DC") {
-  commands.push(`${color(shade)} RG 0.6 w ${x1} ${PAGE_HEIGHT - top} m ${x2} ${PAGE_HEIGHT - top} l S`);
+function addFooter(doc: jsPDF, pageNumber: number, pageCount: number) {
+  const width = doc.internal.pageSize.getWidth();
+  const height = doc.internal.pageSize.getHeight();
+  doc.setDrawColor(...BORDER);
+  doc.line(14, height - 13, width - 14, height - 13);
+  doc.setTextColor(...MUTED);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.text("Ikayi Yange  ·  Private financial record", 14, height - 8);
+  doc.text(`${pageNumber} / ${pageCount}`, width - 14, height - 8, { align: "right" });
 }
 
-function truncate(value: string, length: number): string {
-  const clean = ascii(value);
-  return clean.length > length ? `${clean.slice(0, length - 1)}…`.replace("…", ".") : clean;
-}
+function addSectionPages(doc: jsPDF, section: ReportSection, lang: "en" | "rw", date: string) {
+  const isCustomer = section.kind === "customer";
+  const title = lang === "rw"
+    ? (isCustomer ? "Abakugomba" : "Abo ugomba")
+    : (isCustomer ? "People who owe you" : "People you owe");
+  const subtitle = lang === "rw"
+    ? (isCustomer ? "Urutonde rw'abantu bakugomba n'amafaranga asigaye." : "Urutonde rw'abo ugifitiye amafaranga.")
+    : (isCustomer ? "A clear overview of customers and their remaining balances." : "A clear overview of suppliers and the balances you still owe.");
 
-function pageContent(page: ReportPage, lang: "en" | "rw", pageNumber: number, totalPages: number): string {
-  const rw = lang === "rw";
-  const commands: string[] = [];
-  const title = page.kind === "customer"
-    ? (rw ? "ABANDIMO AMADENI" : "CUSTOMERS WHO OWE YOU")
-    : (rw ? "ABO NDIMO AMADENI" : "PEOPLE YOU OWE");
-  const subtitle = page.kind === "customer"
-    ? (rw ? "Abantu bagifite umwenda wo kukwishyura" : "People with an outstanding balance to pay you")
-    : (rw ? "Abantu ugifitiye umwenda" : "People you still need to pay");
+  addHeader(doc, title, subtitle, date);
+  addHero(doc, section.people.length, section.people.reduce((sum, person) => sum + person.balance, 0), section.entries.length);
 
-  rect(commands, 0, 0, PAGE_WIDTH, 12, "#E87828");
-  text(commands, 40, 53, 22, "IKAYI YANGE", "#382B24", true);
-  text(commands, 40, 72, 9, rw ? "RAPORO Y'IKAYI Y'AMADENI" : "CREDIT BOOK REPORT", "#8B786C");
-  text(commands, 438, 54, 9, shortDate(Date.now()), "#8B786C");
-  line(commands, 40, 91, 555, "#E9E2DC");
-
-  text(commands, 40, 124, 16, title, "#B95012", true);
-  text(commands, 40, 144, 9, subtitle, "#75665D");
-
-  rect(commands, 40, 164, 515, 58, "#FFF1E6");
-  text(commands, 56, 186, 8, rw ? "UMUBARE W'ABANTU" : "PEOPLE LISTED", "#8B6650", true);
-  text(commands, 56, 207, 15, String(page.rows.length), "#382B24", true);
-  text(commands, 292, 186, 8, rw ? "UMWENDA WOOSE" : "TOTAL OUTSTANDING", "#8B6650", true);
-  text(commands, 292, 207, 15, money(page.total), "#B95012", true);
-
-  const headerTop = 246;
-  rect(commands, 40, headerTop, 515, 29, "#F4F0EC");
-  text(commands, 48, headerTop + 19, 8, "NO.", "#75665D", true);
-  text(commands, 82, headerTop + 19, 8, rw ? "IZINA" : "NAME", "#75665D", true);
-  text(commands, 270, headerTop + 19, 8, rw ? "TELEFONI" : "PHONE", "#75665D", true);
-  text(commands, 385, headerTop + 19, 8, rw ? "UMWENDA" : "BALANCE", "#75665D", true);
-  text(commands, 495, headerTop + 19, 8, rw ? "ITARIKI" : "UPDATED", "#75665D", true);
-
-  if (!page.rows.length) {
-    text(commands, 48, 310, 10, rw ? "Nta makuru ahari." : "There are no records in this section.", "#8B786C");
-  }
-
-  page.rows.forEach((row, index) => {
-    const top = headerTop + 29 + index * 24;
-    if (index % 2 === 0) rect(commands, 40, top, 515, 24, "#FCFAF8");
-    text(commands, 48, top + 16, 8, String(row.number), "#8B786C");
-    text(commands, 82, top + 16, 9, truncate(row.name, 29), "#382B24", true);
-    text(commands, 270, top + 16, 8, truncate(row.phone || "-", 17), "#75665D");
-    text(commands, 385, top + 16, 8, truncate(money(row.balance), 14), row.balance < 0 ? "#167A56" : "#382B24", true);
-    text(commands, 495, top + 16, 8, shortDate(row.lastActivity), "#75665D");
-    line(commands, 40, top + 24, 555, "#EEE8E2");
+  autoTable(doc, {
+    startY: 84,
+    head: [[lang === "rw" ? "Izina" : "Name", lang === "rw" ? "Telefone" : "Phone", lang === "rw" ? "Umwenda" : "Credit", lang === "rw" ? "Yishyuye" : "Paid", lang === "rw" ? "Asigaye" : "Balance", lang === "rw" ? "Iheruka" : "Last activity"]],
+    body: section.people.map((person) => [person.name, person.phone || "—", money(person.debtTotal), money(person.paidTotal), money(person.balance), dateLabel(person.lastActivity)]),
+    theme: "striped",
+    margin: { left: 14, right: 14, bottom: 18 },
+    styles: { font: "helvetica", fontSize: 7.5, cellPadding: 2.7, textColor: INK, lineColor: BORDER, lineWidth: 0.15, overflow: "linebreak" },
+    headStyles: { fillColor: INK, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7 },
+    alternateRowStyles: { fillColor: [250, 248, 245] },
+    columnStyles: { 0: { cellWidth: 43 }, 1: { cellWidth: 29 }, 2: { cellWidth: 29, halign: "right" }, 3: { cellWidth: 27, halign: "right" }, 4: { cellWidth: 29, halign: "right", fontStyle: "bold" }, 5: { cellWidth: 24, halign: "right" } },
+    didParseCell: (data) => {
+      if (data.section === "body" && data.column.index === 4) data.cell.styles.textColor = ORANGE;
+    },
   });
 
-  line(commands, 40, 798, 555, "#E9E2DC");
-  text(commands, 40, 817, 8, `IKAYI YANGE  |  ${rw ? "RAPORO YAKO" : "YOUR CREDIT BOOK"}`, "#9B8C82");
-  text(commands, 495, 817, 8, `${pageNumber} / ${totalPages}`, "#9B8C82");
-  return commands.join("\n");
-}
+  if (section.people.length === 0) {
+    const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 90;
+    doc.setTextColor(...MUTED);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(lang === "rw" ? "Nta bantu baranditswe muri iki gice." : "There are no people recorded in this section yet.", 14, finalY + 8);
+  }
 
-function buildPdf(contents: string[]): Blob {
-  const objects: string[] = [];
-  objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-  const pageIds = contents.map((_, index) => 5 + index * 2);
-  objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${contents.length} >>`;
-  objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
-  objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  doc.addPage();
+  addHeader(
+    doc,
+    lang === "rw" ? "Amateka y'ibikorwa" : "Activity details",
+    lang === "rw" ? "Buri mwenda n'ubwishyu byanditswe muri iyi raporo." : "Every debt and payment recorded for this group.",
+    date,
+  );
+  addHero(doc, section.people.length, section.people.reduce((sum, person) => sum + person.balance, 0), section.entries.length);
 
-  contents.forEach((content, index) => {
-    const pageId = 5 + index * 2;
-    const streamId = pageId + 1;
-    const length = new TextEncoder().encode(content).length;
-    objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${streamId} 0 R >>`;
-    objects[streamId] = `<< /Length ${length} >>\nstream\n${content}\nendstream`;
+  autoTable(doc, {
+    startY: 84,
+    head: [[lang === "rw" ? "Itariki" : "Date", lang === "rw" ? "Umuntu" : "Person", lang === "rw" ? "Igikorwa" : "Activity", lang === "rw" ? "Ibisobanuro" : "Description", lang === "rw" ? "Amafaranga" : "Amount"]],
+    body: section.entries.map((entry) => [
+      dateLabel(entry.createdAt),
+      entry.personName,
+      lang === "rw" ? (entry.entryType === "Debt" ? "Umwenda" : "Ubwishyu") : entry.entryType,
+      entry.description || (entry.entryType === "Debt" ? "Credit added" : "Payment received"),
+      money(entry.amount),
+    ]),
+    theme: "striped",
+    margin: { left: 14, right: 14, bottom: 18 },
+    styles: { font: "helvetica", fontSize: 7.5, cellPadding: 2.7, textColor: INK, lineColor: BORDER, lineWidth: 0.15, overflow: "linebreak" },
+    headStyles: { fillColor: INK, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7 },
+    alternateRowStyles: { fillColor: [250, 248, 245] },
+    columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 37 }, 2: { cellWidth: 23 }, 3: { cellWidth: 78 }, 4: { cellWidth: 27, halign: "right", fontStyle: "bold" } },
+    didParseCell: (data) => {
+      if (data.section === "body" && data.column.index === 2) {
+        data.cell.styles.textColor = data.cell.raw === "Payment" || data.cell.raw === "Ubwishyu" ? [30, 130, 89] : ORANGE;
+      }
+    },
   });
-
-  let output = "%PDF-1.4\n";
-  const offsets = [0];
-  for (let id = 1; id < objects.length; id++) {
-    offsets[id] = new TextEncoder().encode(output).length;
-    output += `${id} 0 obj\n${objects[id]}\nendobj\n`;
+  if (section.entries.length === 0) {
+    const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 90;
+    doc.setTextColor(...MUTED);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(lang === "rw" ? "Nta mwenda cyangwa ubwishyu byanditswe." : "No debt or payment activity has been recorded yet.", 14, finalY + 8);
   }
-  const xrefOffset = new TextEncoder().encode(output).length;
-  output += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
-  for (let id = 1; id < objects.length; id++) {
-    output += `${String(offsets[id]).padStart(10, "0")} 00000 n \n`;
-  }
-  output += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-  return new Blob([output], { type: "application/pdf" });
 }
 
 export async function downloadCreditReport(kind: PartyKind | "all", lang: "en" | "rw"): Promise<void> {
@@ -159,55 +184,47 @@ export async function downloadCreditReport(kind: PartyKind | "all", lang: "en" |
     db.debts.toArray(),
     db.payments.toArray(),
   ]);
-  const kinds: PartyKind[] = kind === "all" ? ["customer", "supplier"] : [kind];
-  const sections = kinds.map((sectionKind) => {
-    const rows = parties
-      .filter((party) => party.kind === sectionKind)
-      .map((party) => {
-        const ownDebts = debts.filter((entry) => entry.partyId === party.id);
-        const ownPayments = payments.filter((entry) => entry.partyId === party.id);
-        const balance = ownDebts.reduce((sum, entry) => sum + entry.amount, 0)
-          - ownPayments.reduce((sum, entry) => sum + entry.amount, 0);
-        const lastActivity = Math.max(
-          party.createdAt,
-          ...ownDebts.map((entry) => entry.createdAt),
-          ...ownPayments.map((entry) => entry.createdAt),
-        );
-        return { name: party.name, phone: party.phone, balance, lastActivity };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-    return { kind: sectionKind, rows };
+  const selectedKinds: PartyKind[] = kind === "all" ? ["customer", "supplier"] : [kind];
+  const sections = selectedKinds.map((sectionKind) => makeSection(sectionKind, parties, debts, payments));
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+  const today = new Date();
+  const date = today.toLocaleDateString(lang === "rw" ? "rw-RW" : "en-GB");
+  sections.forEach((section, index) => {
+    if (index > 0) doc.addPage();
+    addSectionPages(doc, section, lang, date);
   });
 
-  const pages: ReportPage[] = [];
-  for (const section of sections) {
-    const pageCount = Math.max(1, Math.ceil(section.rows.length / ROWS_PER_PAGE));
-    const total = section.rows.reduce((sum, row) => sum + row.balance, 0);
-    for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
-      const start = pageIndex * ROWS_PER_PAGE;
-      pages.push({
-        kind: section.kind,
-        rows: section.rows.slice(start, start + ROWS_PER_PAGE).map((row, index) => ({
-          number: start + index + 1,
-          ...row,
-        })),
-        total,
-        pageInSection: pageIndex + 1,
-        pagesInSection: pageCount,
-      });
-    }
+  const fileName = kind === "all"
+    ? `ikayi-yange-credit-report-${today.toISOString().slice(0, 10)}.pdf`
+    : `ikayi-yange-${kind}-report-${today.toISOString().slice(0, 10)}.pdf`;
+  const title = lang === "rw" ? "Raporo ya Ikayi Yange" : "Ikayi Yange credit report";
+
+  if (Capacitor.isNativePlatform()) {
+    const base64 = doc.output("datauristring").split(",")[1];
+    if (!base64) throw new Error("Could not prepare the PDF file.");
+    const saved = await Filesystem.writeFile({
+      path: fileName,
+      data: base64,
+      directory: Directory.Cache,
+      recursive: true,
+    });
+    await Share.share({
+      title,
+      text: lang === "rw" ? "Raporo yawe y'amadeni n'ubwishyu." : "Your credit book records and activity.",
+      files: [saved.uri],
+      dialogTitle: lang === "rw" ? "Bika cyangwa wohereze PDF" : "Save or share PDF",
+    });
+    return;
   }
 
-  const content = pages.map((page, index) => pageContent(page, lang, index + 1, pages.length));
-  const blob = buildPdf(content);
+  const blob = doc.output("blob");
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = kind === "all"
-    ? `ikayi-yange-credit-report-${new Date().toISOString().slice(0, 10)}.pdf`
-    : `ikayi-yange-${kind}-report-${new Date().toISOString().slice(0, 10)}.pdf`;
+  anchor.download = fileName;
+  anchor.style.display = "none";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }

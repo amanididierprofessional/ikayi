@@ -50,6 +50,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.875rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.28 0.03 45);
@@ -90,16 +91,60 @@
   --chart-5: oklch(0.5 0.08 250);
 }
 
+:root.dark {
+  color-scheme: dark;
+  --background: oklch(0.19 0.018 45);
+  --foreground: oklch(0.94 0.012 75);
+  --card: oklch(0.235 0.02 45);
+  --card-foreground: oklch(0.94 0.012 75);
+  --popover: oklch(0.235 0.02 45);
+  --popover-foreground: oklch(0.94 0.012 75);
+  --primary: oklch(0.73 0.16 48);
+  --primary-foreground: oklch(0.17 0.02 45);
+  --secondary: oklch(0.29 0.022 45);
+  --secondary-foreground: oklch(0.9 0.015 75);
+  --muted: oklch(0.29 0.022 45);
+  --muted-foreground: oklch(0.7 0.025 65);
+  --accent: oklch(0.31 0.035 48);
+  --accent-foreground: oklch(0.95 0.012 75);
+  --destructive: oklch(0.65 0.19 25);
+  --success: oklch(0.7 0.13 150);
+  --border: oklch(0.36 0.022 45);
+  --input: oklch(0.36 0.022 45);
+  --ring: oklch(0.73 0.16 48);
+  --ink: oklch(0.13 0.015 45);
+  --ink-foreground: oklch(0.96 0.01 75);
+  --overlay: oklch(0.05 0.01 45 / 0.72);
+  --shadow-card: 0 4px 24px oklch(0.05 0.01 45 / 0.28);
+  --gradient-hero: linear-gradient(160deg, oklch(0.27 0.025 45), oklch(0.22 0.02 45));
+  --sidebar: oklch(0.22 0.02 45);
+  --sidebar-foreground: oklch(0.94 0.012 75);
+  --sidebar-primary: oklch(0.73 0.16 48);
+  --sidebar-primary-foreground: oklch(0.17 0.02 45);
+  --sidebar-accent: oklch(0.29 0.022 45);
+  --sidebar-accent-foreground: oklch(0.9 0.015 75);
+  --sidebar-border: oklch(0.36 0.022 45);
+  --sidebar-ring: oklch(0.73 0.16 48);
+  --chart-1: oklch(0.73 0.16 48);
+  --chart-2: oklch(0.7 0.13 150);
+  --chart-3: oklch(0.65 0.19 25);
+  --chart-4: oklch(0.75 0.1 80);
+  --chart-5: oklch(0.68 0.08 250);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-    font-family: "Outfit", system-ui, sans-serif;
-  }
   html {
     @apply font-sans;
+    background: var(--background);
+  }
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100%;
+    font-family: "Outfit", system-ui, sans-serif;
+    background: var(--background);
   }
 }
 
@@ -117,7 +162,7 @@
   }
 }
 
-/* App chrome — clean white bottom tab bar (class name MUST remain bottom-nav) */
+/* App chrome — system-aware surface and a taller, safer bottom tab bar. */
 .app-shell {
   max-width: 448px;
   min-height: 100dvh;
@@ -151,21 +196,21 @@
   gap: 0;
   width: 100%;
   max-width: 448px;
-  height: 64px;
-  padding: 0 8px;
-  padding-bottom: max(0px, env(safe-area-inset-bottom));
+  height: 72px;
+  box-sizing: content-box;
+  padding: 6px 8px max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--background);
   box-shadow: 0 -1px 0 var(--border);
 }
 .bottom-nav-indicator {
   position: absolute;
-  top: 8px;
+  top: 9px;
   left: 8px;
   width: calc((100% - 16px) / 3);
-  height: 48px;
+  height: 54px;
   border-radius: 9999px;
-  background: oklch(0.68 0.16 45 / 0.12);
+  background: color-mix(in oklab, var(--primary) 14%, transparent);
   pointer-events: none;
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -174,16 +219,16 @@
   z-index: 1;
   display: flex;
   min-width: 0;
-  height: 48px;
+  height: 56px;
   flex: 1 1 0%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   border-radius: 9999px;
-  padding: 4px 2px;
+  padding: 5px 2px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   transition: color 180ms ease;
 }
@@ -304,12 +349,8 @@
   color: var(--muted-foreground);
 }
 @keyframes ikayi-progress {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(280%);
-  }
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(280%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ikayi-startup-track span.is-loading {
@@ -317,7 +358,6 @@
     transform: translateX(75%);
   }
 }
-
 
 /* Hide scrollbar chrome without disabling page or panel scrolling. */
 html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: none; }

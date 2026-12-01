@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Patch only the launch theme: never touch launcher/adaptive icon resources.
-// Source: lovable-sync (do not replace with Cap default splash icon).
+// Keep the Android launch theme and system bars aligned with the device appearance.
 export function fixAndroidStartup(root = process.cwd()) {
   const main = path.join(root, 'android/app/src/main');
   const manifestPath = path.join(main, 'AndroidManifest.xml');
@@ -22,10 +21,14 @@ export function fixAndroidStartup(root = process.cwd()) {
   if (!original) throw new Error(`Launch theme ${theme} not found in values/styles.xml; no resources changed.`);
   const icon = '@drawable/ikayi_startup_icon';
   const background = '@color/ikayi_startup_background';
-  function patchStyle(style, platform = false) {
+  function patchStyle(style, platform = false, dark = false) {
     const items = {
       'android:windowBackground': background,
       'android:windowIsTranslucent': 'false',
+      'android:statusBarColor': '@color/ikayi_system_background',
+      'android:navigationBarColor': '@color/ikayi_system_background',
+      'android:windowLightStatusBar': dark ? 'false' : 'true',
+      'android:windowLightNavigationBar': dark ? 'false' : 'true',
     };
     if (/Theme\.SplashScreen/.test(style) || /name="windowSplashScreen/.test(style)) {
       items.windowSplashScreenBackground = background;
@@ -41,22 +44,32 @@ export function fixAndroidStartup(root = process.cwd()) {
     for (const [name, value] of Object.entries(items)) {
       const pattern = new RegExp(`<item\\s+name="${name}"[^>]*>[\\s\\S]*?<\\/item>`);
       const item = `<item name="${name}">${value}</item>`;
-      style = pattern.test(style) ? style.replace(pattern, item) : style.replace('</style>', `    ${item}\n    </style>`);
+      style = pattern.test(style) ? style.replace(pattern, item) : style.replace('</style>', `    ${item}\\n    </style>`);
     }
     return style;
   }
   const changes = [];
   for (const folder of fs.readdirSync(res).filter((name) => /^values(?:-|$)/.test(name))) {
+    const dark = folder.includes('night');
     for (const file of fs.readdirSync(path.join(res, folder)).filter((name) => name.endsWith('.xml'))) {
       const target = path.join(res, folder, file);
-      const text = fs.readFileSync(target, 'utf8');
-      if (stylePattern.test(text)) changes.push([target, text.replace(stylePattern, (style) => patchStyle(style, /-v(?:3[1-9]|[4-9]\d)/.test(folder)))]);
+      const source = fs.readFileSync(target, 'utf8');
+      if (stylePattern.test(source)) {
+        changes.push([target, source.replace(stylePattern, (style) => patchStyle(style, /-v(?:3[1-9]|[4-9]\\d)/.test(folder), dark))]);
+      }
     }
   }
+  for (const [folder, color] of [['values', '#FAF8F5'], ['values-night', '#2B241F']]) {
+    const target = path.join(res, folder, 'ikayi_startup.xml');
+    const xml = `<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n  <color name="ikayi_startup_background">${color}</color>\\n  <color name="ikayi_system_background">${color}</color>\\n</resources>\\n`;
+    changes.push([target, xml]);
+  }
   const v31Path = path.join(res, 'values-v31/styles.xml');
-  const v31 = fs.existsSync(v31Path) ? fs.readFileSync(v31Path, 'utf8') : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
-  if (!stylePattern.test(v31)) changes.push([v31Path, v31.replace('</resources>', `${patchStyle(original, true)}\n</resources>`)]);
-  changes.push([path.join(res, 'values/ikayi_startup.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ikayi_startup_background">#FAF8F5</color></resources>\n']);
+  const v31 = fs.existsSync(v31Path) ? fs.readFileSync(v31Path, 'utf8') : '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n';
+  if (!stylePattern.test(v31)) changes.push([v31Path, v31.replace('</resources>', `${patchStyle(original, true, false)}\\n</resources>`)]);
+  const v31NightPath = path.join(res, 'values-night-v31/styles.xml');
+  const v31Night = fs.existsSync(v31NightPath) ? fs.readFileSync(v31NightPath, 'utf8') : '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n';
+  if (!stylePattern.test(v31Night)) changes.push([v31NightPath, v31Night.replace('</resources>', `${patchStyle(original, true, true)}\\n</resources>`)]);
   const iconSource = path.join(root, 'assets/icon-foreground.png');
   const iconTarget = path.join(res, 'drawable-nodpi/ikayi_startup_icon.png');
   if (!fs.existsSync(iconSource)) throw new Error('Missing branded Android splash icon: assets/icon-foreground.png');
@@ -75,7 +88,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.log('No native Android project here; startup patch skipped.');
     } else {
       const result = fixAndroidStartup();
-      console.log(`Ikayi startup theme patched (${result.theme}); launcher logo unchanged.`);
+      console.log(`Ikayi startup theme patched (${result.theme}); system bars follow day/night mode; launcher logo unchanged.`);
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'Startup patch failed');

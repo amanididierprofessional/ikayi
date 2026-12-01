@@ -68,6 +68,14 @@ jobs:
           grep -F "CloudBackupRouteImport" src/routeTree.gen.ts
           grep -F "CloudBackupRoute: CloudBackupRoute" src/routeTree.gen.ts
 
+      - name: Verify system theme, native PDF export, and navigation fixes
+        run: |
+          grep -F "prefers-color-scheme: dark" src/routes/__root.tsx
+          grep -F "Directory.Cache" src/lib/credit-report.ts
+          grep -F "Share.share" src/lib/credit-report.ts
+          grep -F "height: 72px" src/styles.css
+          grep -F "values-night" scripts/fix-android-startup.mjs
+
       - name: Build the bundled native web app
         run: npm run build:native
         env:
@@ -94,17 +102,12 @@ jobs:
           out.mkdir(exist_ok=True)
           play_icon = Image.open(Path("public/feather-google-play-icon-512.png")).convert("RGBA")
           app_mark = Image.open(Path("public/feather-app-icon-transparent-1024.png")).convert("RGBA")
-
-          # Google Play artwork is the complete Android launcher icon.
           play_icon.resize((1024, 1024), Image.Resampling.LANCZOS).save(out / "icon-only.png")
-
-          # The transparent mark is used as the adaptive foreground and splash artwork.
           foreground = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
           mark = app_mark.resize((900, 900), Image.Resampling.LANCZOS)
           foreground.alpha_composite(mark, ((1024 - mark.width) // 2, (1024 - mark.height) // 2))
           foreground.save(out / "icon-foreground.png")
           Image.new("RGBA", (1024, 1024), "#FAF8F5").save(out / "icon-background.png")
-
           splash = Image.new("RGBA", (2732, 2732), "#FAF8F5")
           mark = app_mark.resize((560, 560), Image.Resampling.LANCZOS)
           splash.alpha_composite(mark, ((2732 - mark.width) // 2, (2732 - mark.height) // 2 - 70))
@@ -128,7 +131,6 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from PIL import Image
-
           res = Path("android/app/src/main/res")
           assets = Path("assets")
           splash = Image.open(assets / "splash.png").convert("RGBA")
@@ -136,81 +138,35 @@ jobs:
               d = res / folder
               d.mkdir(parents=True, exist_ok=True)
               splash.save(d / "splash.png")
-
           logo = Image.open(assets / "icon-only.png").convert("RGBA")
           foreground = Image.open(assets / "icon-foreground.png").convert("RGBA")
           bg = Image.new("RGBA", (432, 432), (250, 248, 245, 255))
-          for folder, size in [
-              ("mipmap-mdpi", 108),
-              ("mipmap-hdpi", 162),
-              ("mipmap-xhdpi", 216),
-              ("mipmap-xxhdpi", 324),
-              ("mipmap-xxxhdpi", 432),
-          ]:
+          for folder, size in [("mipmap-mdpi",108),("mipmap-hdpi",162),("mipmap-xhdpi",216),("mipmap-xxhdpi",324),("mipmap-xxxhdpi",432)]:
               d = res / folder
               d.mkdir(parents=True, exist_ok=True)
-              foreground.resize((size, size), Image.Resampling.LANCZOS).save(d / "ic_launcher_foreground.png")
-              bg.resize((size, size), Image.Resampling.LANCZOS).save(d / "ic_launcher_background.png")
-              logo.resize((size, size), Image.Resampling.LANCZOS).save(d / "ic_launcher.png")
-              logo.resize((size, size), Image.Resampling.LANCZOS).save(d / "ic_launcher_round.png")
-
+              foreground.resize((size,size),Image.Resampling.LANCZOS).save(d / "ic_launcher_foreground.png")
+              bg.resize((size,size),Image.Resampling.LANCZOS).save(d / "ic_launcher_background.png")
+              logo.resize((size,size),Image.Resampling.LANCZOS).save(d / "ic_launcher.png")
+              logo.resize((size,size),Image.Resampling.LANCZOS).save(d / "ic_launcher_round.png")
           anydpi = res / "mipmap-anydpi-v26"
           anydpi.mkdir(parents=True, exist_ok=True)
-          adaptive = (
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <background android:drawable="@mipmap/ic_launcher_background"/>\n'
-              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
-              '</adaptive-icon>\n'
-          )
-          for name in ("ic_launcher", "ic_launcher_round"):
-              (anydpi / (name + ".xml")).write_text(adaptive)
-
+          adaptive = ('<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n')
+          for name in ("ic_launcher","ic_launcher_round"): (anydpi / (name + ".xml")).write_text(adaptive)
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
-          styles = (
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources>\n'
-              '    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">\n'
-              '        <item name="colorPrimary">#E87828</item>\n'
-              '        <item name="colorPrimaryDark">#D45A12</item>\n'
-              '        <item name="colorAccent">#E87828</item>\n'
-              '        <item name="android:statusBarColor">#FAF8F5</item>\n'
-              '        <item name="android:navigationBarColor">#FAF8F5</item>\n'
-              '        <item name="android:windowBackground">@drawable/splash</item>\n'
-              '    </style>\n'
-              '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">\n'
-              '        <item name="windowActionBar">false</item>\n'
-              '        <item name="windowNoTitle">true</item>\n'
-              '        <item name="android:windowBackground">@drawable/splash</item>\n'
-              '        <item name="android:statusBarColor">#FAF8F5</item>\n'
-              '        <item name="android:navigationBarColor">#FAF8F5</item>\n'
-              '    </style>\n'
-              '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
-              '        <item name="android:windowBackground">@drawable/splash</item>\n'
-              '        <item name="windowSplashScreenBackground">#FAF8F5</item>\n'
-              '        <item name="android:windowSplashScreenBackground">#FAF8F5</item>\n'
-              '        <item name="windowSplashScreenAnimatedIcon">@drawable/ikayi_startup_icon</item>\n'
-              '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ikayi_startup_icon</item>\n'
-              '        <item name="windowSplashScreenAnimationDuration">0</item>\n'
-              '        <item name="android:windowSplashScreenAnimationDuration">0</item>\n'
-              '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n'
-              '    </style>\n'
-              '</resources>\n'
-          )
+          styles = ('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">\n        <item name="colorPrimary">#E87828</item>\n        <item name="colorPrimaryDark">#D45A12</item>\n        <item name="colorAccent">#E87828</item>\n        <item name="android:statusBarColor">#FAF8F5</item>\n        <item name="android:navigationBarColor">#FAF8F5</item>\n        <item name="android:windowBackground">@drawable/splash</item>\n    </style>\n    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">\n        <item name="windowActionBar">false</item>\n        <item name="windowNoTitle">true</item>\n        <item name="android:windowBackground">@drawable/splash</item>\n        <item name="android:statusBarColor">#FAF8F5</item>\n        <item name="android:navigationBarColor">#FAF8F5</item>\n    </style>\n    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n        <item name="android:windowBackground">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">#FAF8F5</item>\n        <item name="android:windowSplashScreenBackground">#FAF8F5</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/ikayi_startup_icon</item>\n        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ikayi_startup_icon</item>\n        <item name="windowSplashScreenAnimationDuration">0</item>\n        <item name="android:windowSplashScreenAnimationDuration">0</item>\n    </style>\n</resources>\n')
           (values / "styles.xml").write_text(styles)
-          for folder in ("values-v31", "values-night", "values-night-v31"):
+          for folder in ("values-v31","values-night","values-night-v31"):
               d = res / folder
               d.mkdir(parents=True, exist_ok=True)
               (d / "styles.xml").write_text(styles)
-          for p in res.rglob("splash.xml"):
-              p.unlink(missing_ok=True)
+          for p in res.rglob("splash.xml"): p.unlink(missing_ok=True)
           PY
 
-      - name: Normalize Android launch theme (single final authority)
+      - name: Normalize Android launch theme and system bars for day/night mode
         run: npm run android:fix-startup
 
-      - name: Verify Ikayi native branding assets
+      - name: Verify Ikayi native branding and adaptive system theme
         run: |
           test -s android/app/src/main/res/drawable/splash.png
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
@@ -220,6 +176,8 @@ jobs:
           grep -q 'windowSplashScreenBackground.*ikayi_startup_background' android/app/src/main/res/values/styles.xml
           grep -q 'windowSplashScreenAnimatedIcon.*ikayi_startup_icon' android/app/src/main/res/values-v31/styles.xml
           grep -q 'windowSplashScreenBackground.*ikayi_startup_background' android/app/src/main/res/values-v31/styles.xml
+          grep -q 'android:navigationBarColor.*ikayi_system_background' android/app/src/main/res/values-night/styles.xml
+          grep -q 'android:windowLightStatusBar.*false' android/app/src/main/res/values-night/styles.xml
           ! grep -E 'windowSplashScreenAnimatedIcon.*ic_launcher' android/app/src/main/res/values/styles.xml
           ! grep -E 'windowSplashScreenAnimatedIcon.*ic_launcher' android/app/src/main/res/values-v31/styles.xml
 

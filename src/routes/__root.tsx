@@ -27,10 +27,7 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+          <Link to="/" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
             Go home
           </Link>
         </div>
@@ -53,20 +50,10 @@ function ErrorComponent({ error }: ErrorComponentProps) {
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              // Resetting the boundary alone repeats deterministic render errors.
-              // A full reload also recovers stale client bundles after deployment.
-              window.location.reload();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+          <button onClick={() => window.location.reload()} className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
             Try again
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <a href="/" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
             Go home
           </a>
         </div>
@@ -75,11 +62,15 @@ function ErrorComponent({ error }: ErrorComponentProps) {
   );
 }
 
+const systemThemeBoot = `(function(){try{var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',!!dark);document.documentElement.style.colorScheme=dark?'dark':'light';}catch(e){}})();`;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "color-scheme", content: "light dark" },
+      { name: "theme-color", content: "#FAF8F5" },
       { title: "Ikayi Yange — Ikayi y'amadeni" },
       { name: "description", content: "Ikayi Yange: amadeni n'ubwishyu bwawe." },
       { name: "author", content: "Ikayi Yange" },
@@ -92,10 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/feather-app-icon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/feather-app-store-icon-1024.png" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap",
-      },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -108,12 +96,9 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="rw">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: systemThemeBoot }} />
         <HeadContent />
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `html,body{margin:0;min-height:100%;background:#FAF8F5}`,
-          }}
-        />
+        <style dangerouslySetInnerHTML={{ __html: `html,body{margin:0;min-height:100%;background:var(--background);color:var(--foreground)}` }} />
       </head>
       <body>
         {children}
@@ -128,23 +113,32 @@ function RootComponent() {
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      const dark = media.matches;
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#2B241F" : "#FAF8F5");
+    };
+    applyTheme();
+    media.addEventListener("change", applyTheme);
+    return () => media.removeEventListener("change", applyTheme);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     void (async () => {
       await trackPageView(path);
       if (!cancelled) await maybeSendUsage();
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [path]);
 
   useEffect(() => {
     const send = async () => {
       await trackAppOpen();
       await maybeSendUsage();
-      if (localStorage.getItem("ikayi-sync-mode") === "auto" && navigator.onLine) {
-        await fullSync();
-      }
+      if (localStorage.getItem("ikayi-sync-mode") === "auto" && navigator.onLine) await fullSync();
     };
     const t = window.setTimeout(() => void send(), 400);
     const onOnline = () => void send();
