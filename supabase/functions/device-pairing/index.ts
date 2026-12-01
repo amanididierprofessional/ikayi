@@ -1,0 +1,137 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function hashCode(code: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return Array.from(new Uint8Array(digest))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function randomCode(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(bytes, (value) => alphabet[value % alphabet.length]).join("");
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anonKey || !serviceKey) return json({ error: "server_not_configured" }, 500);
+
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const payload = await request.json().catch(() => ({}));
+
+  if (payload?.action === "create") {
+    const bearer = request.headers.get("Authorization") || "";
+    const token = bearer.replace(/^Bearer\\s+/i, "");
+    if (!token) return json({ error: "sign_in_required" }, 401);
+
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !authData.user) return json({ error: "sign_in_required" }, 401);
+
+    const { data: entitlement, error: entitlementError } = await admin
+      .from("cloud_backup_access")
+      .select("status,expires_at")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (
+      entitlementError ||
+      entitlement?.status !== "active" ||
+      !entitlement.expires_at ||
+      new Date(entitlement.expires_at).getTime() <= Date.now()
+    ) {
+      return json({ error: "premium_not_active" }, 403);
+    }
+
+    await admin.from("device_pairing_codes").delete().eq("user_id", authData.user.id);
+    const code = randomCode();
+    const { error: insertError } = await admin.from("device_pairing_codes").insert({
+      user_id: authData.user.id,
+      code_hash: await hashCode(code),
+      expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    });
+    if (insertError) return json({ error: "could_not_create_code" }, 500);
+    return json({ code, expires_in: 600 });
+  }
+
+  if (payload?.action === "redeem") {
+    const code = typeof payload?.code === "string"
+      ? payload.code.toUpperCase().replace(/[^A-Z2-9]/g, "")
+      : "";
+    if (code.length !== 10) return json({ error: "invalid_code" }, 400);
+
+    const codeHash = await hashCode(code);
+    const { data: pairing, error: lookupError } = await admin
+      .from("device_pairing_codes")
+      .select("id,user_id")
+      .eq("code_hash", codeHash)
+      .is("redeemed_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (lookupError || !pairing) return json({ error: "invalid_or_expired_code" }, 400);
+
+    const { data: entitlement, error: entitlementError } = await admin
+      .from("cloud_backup_access")
+      .select("status,expires_at")
+      .eq("user_id", pairing.user_id)
+      .maybeSingle();
+    if (
+      entitlementError ||
+      entitlement?.status !== "active" ||
+      !entitlement.expires_at ||
+      new Date(entitlement.expires_at).getTime() <= Date.now()
+    ) {
+      return json({ error: "premium_not_active" }, 403);
+    }
+
+    const { data: userData, error: userError } = await admin.auth.admin.getUserById(pairing.user_id);
+    const email = userData.user?.email;
+    if (userError || !email) return json({ error: "account_email_unavailable" }, 400);
+
+    // Supabase issues a real, one-use Auth token. The app exchanges it with verifyOtp;
+    // no service-role credential or custom JWT is ever sent to the device.
+    const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email,
+    });
+    const tokenHash = linkData?.properties?.hashed_token;
+    if (linkError || !tokenHash) return json({ error: "could_not_issue_device_session" }, 500);
+
+    const { data: claimed, error: claimError } = await admin
+      .from("device_pairing_codes")
+      .update({ redeemed_at: new Date().toISOString() })
+      .eq("id", pairing.id)
+      .is("redeemed_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .select("id")
+      .maybeSingle();
+    if (claimError || !claimed) return json({ error: "code_already_used" }, 409);
+
+    return json({ token_hash: tokenHash });
+  }
+
+  return json({ error: "unsupported_action" }, 400);
+});
