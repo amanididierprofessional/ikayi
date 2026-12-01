@@ -157,24 +157,24 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className="px-4 pb-40 pt-3">{authed ? children : null}</main>
 
       <nav className="bottom-nav" aria-label={lang === "rw" ? "Paji" : "Main navigation"}>
+        <span
+          className="bottom-nav-indicator"
+          aria-hidden="true"
+          style={{ transform: `translateX(${tabs.findIndex(({ to }) => (to === "/" ? path === "/" : path.startsWith(to))) * 100}%)` }}
+        />
         {tabs.map(({ to, label, icon: Icon }) => {
           const active = to === "/" ? path === "/" : path.startsWith(to);
           return (
-            <Button
-              asChild
+            <Link
               key={to}
-              variant="ghost"
-              className={`flex h-full flex-1 flex-col gap-0.5 rounded-none px-1 py-2 text-[10px] font-medium ${
-                active
-                  ? "text-primary"
-                  : "text-muted-foreground hover:bg-transparent hover:text-foreground"
-              }`}
+              to={to}
+              aria-label={label}
+              aria-current={active ? "page" : undefined}
+              className={`bottom-nav-link ${active ? "is-active" : ""}`}
             >
-              <Link to={to} aria-label={label} aria-current={active ? "page" : undefined} className="flex flex-col items-center justify-center gap-0.5">
-                <Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} />
-                <span className="truncate leading-none">{label}</span>
-              </Link>
-            </Button>
+              <Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} />
+              <span className="truncate leading-none">{label}</span>
+            </Link>
           );
         })}
       </nav>
