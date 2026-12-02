@@ -78,7 +78,7 @@ jobs:
           grep -F "bg-[#E66719] text-[#24140B]" src/components/ikayi/CreditBook.tsx
           grep -F "dark:bg-card" src/routes/welcome.tsx
           grep -F "async function submit" src/routes/cloud-backup.tsx
-          grep -F "Generate 5-digit code" src/routes/cloud-backup.tsx
+          grep -F 'rpc("review_backup_payment"' src/routes/admin.tsx
           grep -F 'pairCode.length !== 5' src/components/ikayi/SettingsPage.tsx
           grep -F 'code = typeof payload?.code === "string" ? payload.code.replace(/[^0-9]/g, "") : "";' supabase/functions/device-pairing/index.ts
           grep -F 'pairCode.length !== 5' src/components/ikayi/SettingsPage.tsx

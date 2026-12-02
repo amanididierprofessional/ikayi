@@ -8,7 +8,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { submitCloudBackupPayment, type BackupPlan } from "@/lib/cloud-backup";
 const logo = "/feather-app-icon-transparent-1024.png";
 
@@ -22,146 +21,58 @@ export const Route = createFileRoute("/cloud-backup")({
   component: CloudBackupPage,
 });
 
-const PAYMENT_NUMBER = "0796919900";
+const merchantCode = (import.meta.env["VITE_MOMO_MERCHANT_CODE"] ?? "").trim();
 
 function CloudBackupPage() {
   const navigate = useNavigate();
   const { lang } = useI18n();
   const rw = lang === "rw";
-  const [plan, setPlan] = useState<BackupPlan>("yearly");
-  const [payerName, setPayerName] = useState("");
-  const [payerPhone, setPayerPhone] = useState("");
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [active, setActive] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [plan, setPlan] = useState<BackupPlan>("monthly");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
-  const [pairingCode, setPairingCode] = useState("");
-  const [pairingExpiresAt, setPairingExpiresAt] = useState<number | null>(null);
-  const [generatingCode, setGeneratingCode] = useState(false);
 
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) {
-      navigate({ to: "/", replace: true });
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      const client = await ensureSupabase();
-      if (!client || !supabaseConfigured) {
-        if (!cancelled) {
-          setSignedIn(false);
-          setError(rw ? "Serivisi ya Cloud ntiteguye. Ongera ugerageze nyuma." : "Cloud service is not configured yet. Please try again later.");
-        }
-        return;
-      }
-      const { data, error: sessionError } = await client.auth.getSession();
-      if (cancelled) return;
-      if (sessionError) {
-        setError(sessionError.message);
-        setSignedIn(false);
-        return;
-      }
-      const user = data.session?.user;
-      setSignedIn(!!user);
-      if (!user) return;
-      const [{ data: requests, error: requestError }, { data: access, error: accessError }] = await Promise.all([
-        client.from("cloud_backup_payments").select("id,status").eq("user_id", user.id).eq("status", "pending").limit(1),
-        client.from("cloud_backup_access").select("status,expires_at").eq("user_id", user.id).maybeSingle(),
-      ]);
-      if (cancelled) return;
-      if (requestError || accessError) {
-        setError(rw
-          ? "Ntibyashobotse gusoma amakuru ya Cloud. Reba ko imbonerahamwe za Cloud Backup zashyizwe muri Supabase."
-          : "Could not load Cloud Backup account status. Check that the Cloud Backup database migration has been applied.");
-        return;
-      }
-      setPending(!!requests?.length);
-      setActive(access?.status === "active" && !!access.expires_at && new Date(access.expires_at).getTime() > Date.now());
-    })();
-    return () => { cancelled = true; };
-  }, [navigate, rw]);
+    if (Capacitor.isNativePlatform()) void navigate({ to: "/", replace: true });
+  }, [navigate]);
 
   async function copyNumber() {
     try {
-      await navigator.clipboard.writeText(PAYMENT_NUMBER);
+      await navigator.clipboard.writeText(merchantCode);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      setError(rw ? "Koporora byanze. Andika nimero iri hejuru." : "Could not copy. Please type the number shown above.");
+      setError(rw ? "Koporora kode byanze." : "Could not copy the merchant code.");
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!merchantCode || busy) return;
+    const fields = new FormData(event.currentTarget);
+    const payerPhone = String(fields.get("payerPhone") ?? "");
     setBusy(true);
     setError("");
     try {
-      const result = await submitCloudBackupPayment({ payerName, payerPhone, plan });
-      if (!result.ok) {
-        const messages: Record<string, string> = {
-          cloud_unavailable: rw ? "Cloud ntishoboye kuboneka." : "Cloud service is unavailable.",
-          sign_in_required: rw ? "Banza winjire muri konti yawe." : "Please sign in before submitting payment.",
-          payment_service_unavailable: rw ? "Serivisi y'ubwishyu ntiboneka. Reba imiterere ya Cloud Backup muri Supabase." : "Payment service is unavailable. Check the Cloud Backup database setup in Supabase.",
-          already_pending: rw ? "Usanzwe ufite ubusabe butegereje kugenzurwa." : "You already have a payment waiting for review.",
-          submit_failed: rw ? "Kohereza ubusabe byanze. Ongera ugerageze." : "Payment submission failed. Please try again.",
-        };
-        setError(messages[result.reason] || result.reason);
-        return;
+      const result = await submitCloudBackupPayment({
+        payerName: String(fields.get("payerName") ?? ""),
+        payerPhone,
+        contactPhone: String(fields.get("contactPhone") ?? "").trim() || payerPhone,
+        reference: String(fields.get("reference") ?? ""),
+        plan,
+      });
+      if (result.ok) setSubmitted(true);
+      else if (result.reason === "invalid_payment_details") {
+        setError(rw ? "Reba amazina, nimero za telefone na kode y'ubwishyu wanditse." : "Check the payer name, phone numbers, and MoMo transaction reference.");
+      } else if (result.reason === "too_many_requests") {
+        setError(rw ? "Wohereje ubusabe bwinshi. Ongera ugerageze nyuma." : "Too many requests. Please try again later.");
+      } else {
+        setError(rw ? "Kohereza ubusabe byanze. Ongera ugerageze." : "Could not submit the request. Please try again.");
       }
-      setSubmitted(true);
-      setPending(true);
-    } catch (cause) {
-      console.error(cause);
-      setError(rw ? "Habaye ikibazo mu kohereza ubusabe. Ongera ugerageze." : "Something went wrong while submitting. Please try again.");
+    } catch {
+      setError(rw ? "Kohereza ubusabe byanze. Ongera ugerageze." : "Could not submit the request. Please try again.");
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function generatePairingCode() {
-    const client = await ensureSupabase();
-    if (!client) {
-      setError(rw ? "Cloud ntiteguye." : "Cloud is not configured.");
-      return;
-    }
-    setGeneratingCode(true);
-    setError("");
-    try {
-      const { data: userData, error: userError } = await client.auth.getUser();
-      if (userError) throw userError;
-      if (!userData.user?.email) {
-        setError(rw
-          ? "Konti yawe ikeneye email yemejwe kugira ngo ihuze telefone. Injira ukoresheje konti ifite email."
-          : "This account needs a verified email address to securely link a phone. Sign in with an account that has an email address.");
-        return;
-      }
-      const { data, error: invokeError } = await client.functions.invoke("device-pairing", { body: { action: "create" } });
-      if (invokeError) throw invokeError;
-      const code = typeof data?.code === "string" ? data.code : "";
-      if (!/^\d{5}$/.test(code)) throw new Error(data?.error || "Pairing service returned an invalid code.");
-      setPairingCode(code);
-      setPairingExpiresAt(Date.now() + (Number(data.expires_in) || 600) * 1000);
-    } catch (cause) {
-      console.error(cause);
-      setError(rw
-        ? "Kode ntiyakozwe. Reba ko device-pairing Edge Function na SQL yayo byashyizwe muri Supabase."
-        : "Could not generate a code. Confirm the device-pairing Edge Function and its SQL migration are deployed in Supabase.");
-    } finally {
-      setGeneratingCode(false);
-    }
-  }
-
-  async function copyPairingCode() {
-    if (!pairingCode) return;
-    try {
-      await navigator.clipboard.writeText(pairingCode);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setError(rw ? "Koporora kode byanze." : "Could not copy the pairing code.");
     }
   }
 
@@ -190,11 +101,11 @@ function CloudBackupPage() {
               </h1>
               <p className="mt-3 max-w-lg text-sm leading-6 text-white/70 sm:text-base">
                 {rw
-                  ? "Bika amakuru yawe kuri cloud, uyagarure igihe uhinduye telefone cyangwa ukoresha konti yawe ku kindi gikoresho."
-                  : "Keep a secure copy of your credit book online. Restore it when you change phones or sign in on another device."}
+                  ? "Bika amakuru yawe kuri cloud, uyagarure igihe uhinduye telefone ukoresheje PIN yawe."
+                  : "Keep a secure copy of your credit book online. Restore it when you change phones using your backup PIN."}
               </p>
               <div className="mt-6 flex flex-wrap gap-3 text-xs font-medium text-white/75">
-                <span className="inline-flex items-center gap-1.5"><LockKeyhole className="size-4 text-[#F2A66F]" /> {rw ? "Konti yawe ni iyawe" : "Private to your account"}</span>
+                <span className="inline-flex items-center gap-1.5"><LockKeyhole className="size-4 text-[#F2A66F]" /> {rw ? "PIN yawe ni iyawe" : "Protected by your PIN"}</span>
                 <span className="inline-flex items-center gap-1.5"><Smartphone className="size-4 text-[#F2A66F]" /> {rw ? "Hindura telefone" : "Restore on a new phone"}</span>
               </div>
             </div>
@@ -252,21 +163,27 @@ function CloudBackupPage() {
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F2A66F]">{rw ? "Intambwe ya kabiri" : "Step two"}</p>
                 <h3 className="mt-1 text-xl font-bold">{rw ? "Ohereza amafaranga kuri Mobile Money" : "Send your Mobile Money payment"}</h3>
-                <p className="mt-1 text-sm leading-5 text-white/65">{rw ? "Ohereza amafaranga angana n'igiciro wahisemo kuri nimero iri hano." : "Send the exact amount for your selected plan to the number below."}</p>
+                <p className="mt-1 text-sm leading-5 text-white/65">{rw ? "Ohereza amafaranga angana n'igiciro wahisemo kuri kode y'umucuruzi iri hano." : "Send the exact amount for your selected plan to the merchant code below."}</p>
               </div>
             </div>
+            {merchantCode ? (<>
             <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">{rw ? "Nimero yo kwishyuraho" : "Mobile Money payment number"}</p>
-                <p className="mt-2 text-3xl font-extrabold tracking-[0.08em] text-white">079 691 9900</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">{rw ? "Kode yo kwishyuraho" : "MoMo merchant code"}</p>
+                <p className="mt-2 text-3xl font-extrabold tracking-[0.08em] text-white">{merchantCode}</p>
                 <p className="mt-1 text-xs text-white/55">Mobile Money · Rwanda</p>
                 <p className="mt-3 text-sm font-semibold text-[#F2A66F]">{plan === "monthly" ? "500 RWF" : "5,000 RWF"} <span className="font-normal text-white/60">{rw ? "ugomba kohereza" : "to send"}</span></p>
               </div>
               <Button type="button" variant="outline" className="h-11 shrink-0 rounded-full border-white/20 bg-white text-[#29231F] hover:bg-[#F7EDE5]" onClick={() => void copyNumber()}>
-                <Copy className="size-4" /> {copied ? (rw ? "Byakoporowe" : "Copied") : (rw ? "Koporora nimero" : "Copy payment number")}
+                <Copy className="size-4" /> {copied ? (rw ? "Byakoporowe" : "Copied") : (rw ? "Koporora kode" : "Copy merchant code")}
               </Button>
             </div>
             <p className="mt-4 text-xs leading-5 text-white/55">{rw ? "Umaze kwishyura, subira ku rubuga ukomeze intambwe ya gatatu." : "After completing the transfer on your phone, return here and continue to step three."}</p>
+            </>) : (
+              <p className="mt-4 text-sm text-white/80">
+                {rw ? "Kwishyura ntibirafungurwa. Tegereza kode y'umucuruzi." : "Payments are closed until Amawi publishes its merchant code."}
+              </p>
+            )}
           </section>
 
           <section className="mt-5 overflow-hidden rounded-[28px] border border-border bg-card p-5 shadow-sm sm:p-7">
@@ -280,62 +197,45 @@ function CloudBackupPage() {
             </div>
 
             <div className="mt-6">
-              {active ? (
-                <div className="space-y-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-5">
-                  <div className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                    <CheckCircle2 className="size-5" /> {rw ? "Cloud Backup yawe irakora." : "Your Cloud Backup is active."}
-                  </div>
-                  <p className="text-sm leading-6 text-muted-foreground">{rw ? "Kora kode y'imibare 5 yo guhuza telefone yawe na konti ya Premium." : "Generate a five-digit code to link your Android phone to this Premium account."}</p>
-                  {pairingCode ? (
-                    <div className="rounded-xl border border-border bg-background p-4 text-center">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{rw ? "Kode yo guhuza telefone" : "Your phone pairing code"}</p>
-                      <p className="my-3 font-mono text-4xl font-bold tracking-[0.35em] text-foreground">{pairingCode}</p>
-                      <p className="text-xs text-muted-foreground">{rw ? `Ikoreshwa rimwe gusa · Igihe kirangira ${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "mu minota 10"}.` : `One-time use · Expires at ${pairingExpiresAt ? new Date(pairingExpiresAt).toLocaleTimeString() : "in 10 minutes"}.`}</p>
-                      <Button type="button" variant="outline" className="mt-4 h-10 rounded-full" onClick={() => void copyPairingCode()}><Copy className="size-4" />{copied ? (rw ? "Byakoporowe" : "Copied") : (rw ? "Koporora kode" : "Copy code")}</Button>
-                    </div>
-                  ) : null}
-                  <Button type="button" disabled={generatingCode} onClick={() => void generatePairingCode()} className="h-12 w-full rounded-full bg-[#D46B26] font-bold text-white hover:bg-[#BF5C1F]">
-                    {generatingCode ? (rw ? "Tegereza…" : "Generating…") : (rw ? "Kora kode y'imibare 5" : "Generate 5-digit code")}
-                  </Button>
-                </div>
-              ) : submitted || pending ? (
-                <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5">
+              {submitted ? (
+                <div role="status" className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5">
                   <Clock3 className="mb-3 size-7 text-amber-600 dark:text-amber-300" />
                   <h4 className="font-bold">{rw ? "Ubusabe bwoherejwe" : "Payment submitted for review"}</h4>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{rw ? "Turimo kugenzura ko amafaranga yageze. Cloud izafungurwa tumaze kwemeza." : "Your payment is waiting for manual verification. Cloud Backup will activate once we confirm receipt."}</p>
-                  <Button type="button" variant="outline" className="mt-4 h-11 rounded-full" onClick={() => window.location.reload()}>{rw ? "Ongera urebe uko bihagaze" : "Refresh payment status"}</Button>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {rw ? "Amawi izakoherereza PIN imaze kwemeza ubwishyu bwawe." : "Amawi will send your PIN once your payment is verified."}
+                  </p>
                 </div>
-              ) : signedIn === false ? (
-                <div className="rounded-2xl border border-dashed border-border bg-secondary/60 p-5">
-                  <div className="flex items-center gap-3">
-                    <LockKeyhole className="size-5 shrink-0 text-muted-foreground" />
-                    <div>
-                      <h4 className="font-bold">{rw ? "Kwinjira kuri uru rubuga byahagaritswe by'agateganyo" : "Website sign-in is temporarily paused"}</h4>
-                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{rw ? "Turimo gutegura kongera gufungura konti. Ubu ushobora gusoma intambwe zo kwishyura, ariko kohereza ubusabe bisaba konti yemejwe." : "We are temporarily hiding the website login and account-creation form while this flow is being prepared. You can review the payment steps, but submitting a payment still requires an authenticated Ikayi account."}</p>
-                    </div>
-                  </div>
-                  <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-background px-3 py-2 text-xs font-semibold text-muted-foreground"><Clock3 className="size-3.5" />{rw ? "Konti zizongera gufungurwa nyuma" : "Account access will return later"}</div>
-                </div>
-              ) : (
+              ) : merchantCode ? (
                 <form className="space-y-4" onSubmit={submit}>
                   <label className="block space-y-2 text-sm font-semibold">
                     {rw ? "Amazina wakoresheje wishyura" : "Name used for the payment"}
-                    <Input required minLength={2} maxLength={120} value={payerName} onChange={(e) => setPayerName(e.target.value)} autoComplete="name" placeholder={rw ? "Amazina yo kuri Mobile Money" : "Name on the Mobile Money payment"} className="h-12 rounded-xl text-sm" />
+                    <Input required minLength={2} maxLength={120} name="payerName" autoComplete="name" placeholder={rw ? "Amazina yo kuri Mobile Money" : "Name on the Mobile Money payment"} className="h-12 rounded-xl text-sm" />
                   </label>
                   <label className="block space-y-2 text-sm font-semibold">
                     {rw ? "Nimero wakoresheje wishyura" : "Phone number used to pay"}
-                    <Input required minLength={9} maxLength={24} type="tel" inputMode="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} autoComplete="tel" placeholder="07X XXX XXXX" className="h-12 rounded-xl text-sm" />
+                    <Input required minLength={9} maxLength={24} type="tel" inputMode="tel" name="payerPhone" autoComplete="tel" placeholder="07X XXX XXXX" className="h-12 rounded-xl text-sm" />
+                  </label>
+                  <label className="block space-y-2 text-sm font-semibold">
+                    {rw ? "Kode y'ubwishyu iri kuri SMS ya MoMo" : "Transaction reference from your MoMo SMS"}
+                    <Input required name="reference" minLength={4} maxLength={64} autoComplete="off" className="h-12 rounded-xl text-sm" />
+                  </label>
+                  <label className="block space-y-2 text-sm font-semibold">
+                    {rw ? "Nimero yo kwakiriraho PIN niba itandukanye n'iyo wishyuriye" : "Phone to receive the PIN if different from the payer"}
+                    <Input name="contactPhone" type="tel" maxLength={24} placeholder="07X XXX XXXX" className="h-12 rounded-xl text-sm" />
                   </label>
                   <div className="rounded-xl bg-secondary px-4 py-3">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{rw ? "Gahunda wahisemo" : "Selected plan"}</p>
                     <p className="mt-1 font-bold">{plan === "monthly" ? (rw ? "500 RWF · Buri kwezi" : "500 RWF · Monthly") : (rw ? "5.000 RWF · Buri mwaka" : "5,000 RWF · Yearly")}</p>
                   </div>
-                  <Button type="submit" disabled={busy || signedIn === null} className="h-12 w-full rounded-full bg-[#D46B26] text-sm font-bold text-white hover:bg-[#BF5C1F]">
+                  <Button type="submit" disabled={busy} className="h-12 w-full rounded-full bg-[#D46B26] text-sm font-bold text-white hover:bg-[#BF5C1F]">
                     {busy ? (rw ? "Birimo koherezwa…" : "Submitting…") : (rw ? "Nishyuye — emeza ubwishyu" : "I've paid — submit for verification")}
                     {!busy && <ArrowRight className="size-4" />}
                   </Button>
                   <p className="text-center text-xs leading-5 text-muted-foreground">{rw ? "Cloud ntizafungurwa kugeza tumaze kugenzura ko twakiriye amafaranga." : "Cloud Backup is activated only after a team member manually verifies the payment."}</p>
+                  {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 </form>
+              ) : (
+                <p className="text-sm text-muted-foreground">{rw ? "Ubusabe buzafungurwa kwishyura nibitangira." : "The confirmation form will open when payments are available."}</p>
               )}
             </div>
           </section>
@@ -346,18 +246,17 @@ function CloudBackupPage() {
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2F7B5A] dark:text-emerald-300">{rw ? "Intambwe ya nyuma" : "Final step"}</p>
                 <h3 className="mt-1 text-xl font-bold">{rw ? "Tegereza kwemezwa, hanyuma uhuze telefone" : "Get verified, then link your phone"}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{rw ? "Ubusabe busuzumwa n'umuntu. Iyo bwemejwe, konti yawe ifungurirwa Cloud Backup kandi ushobora gukora kode yo guhuza telefone." : "Every payment is checked by a person. Once approved, Cloud Backup is enabled for your account and you can generate a secure five-digit phone-pairing code."}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{rw ? "Amawi igenzura ubwishyu, ikakoherereza PIN y’imibare 5." : "Amawi checks your payment and sends you a five-digit backup PIN."}</p>
               </div>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <div className="rounded-2xl bg-white/80 p-4 dark:bg-white/[0.05]"><ShieldCheck className="mb-2 size-5 text-[#2F7B5A] dark:text-emerald-300" /><p className="text-xs font-bold">{rw ? "Kugenzura intoki" : "Manual review"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Nta kwemeza kwikora." : "No automatic payment approval."}</p></div>
-              <div className="rounded-2xl bg-white/80 p-4 dark:bg-white/[0.05]"><LockKeyhole className="mb-2 size-5 text-[#2F7B5A] dark:text-emerald-300" /><p className="text-xs font-bold">{rw ? "Kode y'igihe gito" : "Temporary code"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Imibare 5, ikoreshwa rimwe." : "Five digits, single use."}</p></div>
+              <div className="rounded-2xl bg-white/80 p-4 dark:bg-white/[0.05]"><LockKeyhole className="mb-2 size-5 text-[#2F7B5A] dark:text-emerald-300" /><p className="text-xs font-bold">{rw ? "PIN yawe" : "Your backup PIN"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Imibare 5, ikoreshwa mu kwezi cyangwa mu mwaka wishyuye." : "Five digits, valid for the month or year you paid for."}</p></div>
               <div className="rounded-2xl bg-white/80 p-4 dark:bg-white/[0.05]"><Smartphone className="mb-2 size-5 text-[#2F7B5A] dark:text-emerald-300" /><p className="text-xs font-bold">{rw ? "Hindura igikoresho" : "Move devices"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{rw ? "Huza telefone nshya." : "Link a replacement phone."}</p></div>
             </div>
           </section>
         </div>
 
-        {error && <p role="alert" className="mt-5 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm font-medium text-red-700 dark:text-red-300">{error}</p>}
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><Sparkles className="size-3.5" /> Ikayi Yange · Cloud Backup</span>

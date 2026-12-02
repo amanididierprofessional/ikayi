@@ -20,6 +20,15 @@ Use the **Ikayi** project (not an old Stoke project). Code fallback in `src/lib/
 4. Redirect URLs: `https://ikayi-yange.vercel.app/**`
 5. Email templates: see `EMAIL_TEMPLATES.md`
 
+## Manual MoMo review and backup PIN issuance
+
+1. In the Ikayi Supabase test project, apply `supabase/backup_pin_payments.sql` after the base schema. It adds the account-free request queue and PIN issuance without changing legacy backups.
+2. Create three individual staff email/password users in Supabase Auth. Add each Auth user ID to `public.app_admins`. Staff sign in at `/admin` with the same permissions.
+3. For a private test deployment, set `VITE_MOMO_MERCHANT_CODE` to a test value. Leave it unset in production until the Android app can redeem the new PINs and the real merchant code is confirmed.
+4. Submit a test request from `/cloud-backup` while signed out. In `/admin`, match the transaction reference and amount against the merchant record. Approve it, then copy the PIN and send it manually to the contact number. The PIN is shown once and expires one calendar month or year after approval, using Kigali time.
+
+Android PIN redemption, backup storage, and renewals against the same ledger are separate from this payment-review setup.
+
 ## Android APK
 
 Primary download (website + Actions release):

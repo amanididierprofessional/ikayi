@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BarChart3, Eye, Users, RefreshCw, CheckCircle2, XCircle, Clock3 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { OPEN_PATH } from "@/lib/usage";
@@ -9,7 +10,8 @@ import logo from "@/assets/ikayi-logo.png";
 
 type UsageRow = { user_id: string; device_id: string; day: string; path: string; views: number };
 type Profile = { id: string; full_name: string | null; phone: string | null };
-type CloudBackupPayment = { id: string; user_id: string; payer_name: string; payer_phone: string; plan: "monthly" | "yearly"; amount_rwf: number; status: "pending" | "verified" | "rejected"; created_at: string };
+type CloudBackupPayment = { id: string; payer_name: string; payer_phone: string; contact_phone: string; transaction_reference: string; plan: "monthly" | "yearly"; amount_rwf: number; status: "pending" | "verified" | "rejected"; created_at: string };
+type IssuedPin = { pin: string; expires_at: string; contact_phone: string };
 type State =
   | { status: "loading" }
   | { status: "no_cloud" }
@@ -48,6 +50,31 @@ function AdminPage() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [reviewMessage, setReviewMessage] = useState("");
+  const [issuedPin, setIssuedPin] = useState<IssuedPin | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState("");
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (signingIn) return;
+    const fields = new FormData(event.currentTarget);
+    setSigningIn(true);
+    setSignInError("");
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { error } = await client.auth.signInWithPassword({
+        email: String(fields.get("email") ?? "").trim(),
+        password: String(fields.get("password") ?? ""),
+      });
+      if (error) throw error;
+      setRefreshTick((tick) => tick + 1);
+    } catch {
+      setSignInError(rw ? "Kwinjira byanze. Reba email n'ijambo ry'ibanga." : "Sign-in failed. Check your email and password.");
+    } finally {
+      setSigningIn(false);
+    }
+  }
 
   // Refresh cloud analytics periodically so newly uploaded activity appears without reopening the page.
   useEffect(() => {
@@ -71,11 +98,11 @@ function AdminPage() {
       const [usageRes, profileRes, paymentRes] = await Promise.all([
         client.from("usage_daily").select("user_id,device_id,day,path,views"),
         client.from("profiles").select("id,full_name,phone"),
-        client.from("cloud_backup_payments").select("id,user_id,payer_name,payer_phone,plan,amount_rwf,status,created_at").order("created_at", { ascending: false }).limit(100),
+        client.from("backup_payment_requests").select("id,payer_name,payer_phone,contact_phone,transaction_reference,plan,amount_rwf,status,created_at").order("status").order("created_at", { ascending: false }).limit(100),
       ]);
       if (cancelled) return;
       if (usageRes.error) return setState({ status: "error", message: usageRes.error.message });
-      if (paymentRes.error) return setState({ status: "error", message: paymentRes.error.message });
+      if (paymentRes.error) setReviewMessage(rw ? "Ubusabe bw'ubwishyu ntibwashoboye kuboneka." : "Could not load payment requests.");
       const profiles = new Map<string, Profile>(
         (profileRes.data ?? []).map((p: Profile) => [p.id, p]),
       );
@@ -92,21 +119,44 @@ function AdminPage() {
   }, [refreshTick]);
 
   async function reviewPayment(paymentId: string, approve: boolean) {
-    const client = await ensureSupabase();
-    if (!client) return;
+    if (reviewing || issuedPin) return;
     setReviewing(paymentId);
     setReviewMessage("");
-    const { error } = await client.rpc("review_cloud_backup_payment", {
-      p_payment_id: paymentId,
-      p_approve: approve,
-    });
-    setReviewing(null);
-    if (error) {
-      setReviewMessage(error.message);
-      return;
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { data, error } = await client.rpc("review_backup_payment", {
+        p_payment_id: paymentId,
+        p_approve: approve,
+      });
+      if (error?.code === "23505") {
+        setReviewMessage(rw ? "Iyi kode y'ubwishyu yarakoreshejwe." : "This transaction reference has already been approved.");
+        return;
+      }
+      if (error) throw error;
+      if (approve) {
+        if (typeof data?.pin !== "string" || !/^\d{5}$/.test(data.pin)) throw new Error("PIN missing");
+        setIssuedPin(data as IssuedPin);
+      }
+      setReviewMessage(approve
+        ? (rw ? "Ubwishyu bwemejwe." : "Payment approved.")
+        : (rw ? "Ubusabe bwanzwe." : "Payment request rejected."));
+    } catch {
+      setReviewMessage(rw ? "Ntibyashobotse kugenzura ubu busabe. Vugurura urupapuro." : "Could not review this request. Refresh and try again.");
+    } finally {
+      setReviewing(null);
+      setRefreshTick((tick) => tick + 1);
     }
-    setReviewMessage(approve ? "Payment verified. Cloud backup has been activated." : "Payment request rejected.");
-    setRefreshTick((tick) => tick + 1);
+  }
+
+  async function copyPin() {
+    if (!issuedPin) return;
+    try {
+      await navigator.clipboard.writeText(issuedPin.pin);
+      setReviewMessage(rw ? "PIN yakoporowe." : "PIN copied.");
+    } catch {
+      setReviewMessage(rw ? "Koporora PIN byanze." : "Could not copy the PIN.");
+    }
   }
 
   const stats = useMemo(() => {
@@ -162,7 +212,18 @@ function AdminPage() {
       <main className="space-y-5 px-4 pb-12 pt-3">
         {state.status === "loading" && <p className="pt-10 text-center text-sm text-muted-foreground">{rw ? "Tegereza…" : "Loading…"}</p>}
         {state.status === "no_cloud" && <Notice>{rw ? "Cloud ntabwo ihujwe." : "Cloud is not configured for this build."}</Notice>}
-        {state.status === "signed_out" && <Notice>{rw ? "Injira mbere, hanyuma ufungure /admin." : "Sign in on the app first, then open /admin again."}</Notice>}
+        {state.status === "signed_out" && (
+          <form className="space-y-3 rounded-2xl border bg-card p-4 shadow-card" onSubmit={signIn}>
+            <h2 className="font-bold">{rw ? "Injira nk'umuyobozi" : "Admin sign-in"}</h2>
+            <label className="block space-y-1 text-sm">Email<Input name="email" type="email" autoComplete="username" required /></label>
+            <label className="block space-y-1 text-sm">
+              {rw ? "Ijambo ry'ibanga" : "Password"}
+              <Input name="password" type="password" autoComplete="current-password" required />
+            </label>
+            <Button type="submit" disabled={signingIn} className="w-full">{rw ? "Injira" : "Sign in"}</Button>
+            {signInError && <p role="alert" className="text-sm text-destructive">{signInError}</p>}
+          </form>
+        )}
         {state.status === "not_admin" && (
           <Notice>
             {rw
@@ -174,6 +235,70 @@ function AdminPage() {
 
         {state.status === "ready" && stats && (
           <>
+            <section className="rounded-2xl border bg-card p-4 shadow-card">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold">{rw ? "Ubwishyu bwa Cloud Backup" : "Cloud backup payments"}</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">{rw ? "Genzura ubwishyu bwakozwe kuri Mobile Money mbere yo gufungura cloud." : "Verify each Mobile Money transfer before activating cloud backup."}</p>
+                </div>
+                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{state.paymentRequests.filter((p) => p.status === "pending").length} {rw ? "bategereje" : "pending"}</span>
+              </div>
+              {issuedPin && (
+                <div className="mb-3 space-y-2 rounded-xl border bg-muted p-4">
+                  <p className="text-sm font-semibold">{rw ? "PIN y'umukiliya" : "Customer backup PIN"}</p>
+                  <p className="font-mono text-3xl font-bold tracking-widest">{issuedPin.pin}</p>
+                  <p className="text-sm">
+                    {rw ? "Ohereza kuri" : "Send to"} {issuedPin.contact_phone}
+                    {" · "}{rw ? "Irangira" : "Expires"} {new Date(issuedPin.expires_at).toLocaleString(rw ? "rw-RW" : "en-RW", { timeZone: "Africa/Kigali" })}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {rw ? "Koporora PIN mbere yo gufunga aka gace." : "Copy the PIN before closing this panel. It is shown once."}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button type="button" onClick={() => void copyPin()}>{rw ? "Koporora PIN" : "Copy PIN"}</Button>
+                    <Button type="button" variant="outline" onClick={() => { setIssuedPin(null); setReviewMessage(""); }}>
+                      {rw ? "Funga" : "Close"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {reviewMessage && <p role="status" className="mb-3 rounded-xl bg-muted p-3 text-xs">{reviewMessage}</p>}
+              {state.paymentRequests.length === 0 ? (
+                <p className="rounded-xl bg-muted/50 p-4 text-center text-sm text-muted-foreground">{rw ? "Nta busabe bwo kwishyura buraboneka." : "No payment confirmations yet."}</p>
+              ) : (
+                <ul className="space-y-3">
+                  {state.paymentRequests.map((payment) => (
+                    <li key={payment.id} className="rounded-2xl border p-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold">{payment.payer_name}</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">{payment.payer_phone} · {payment.plan === "monthly" ? "Monthly" : "Yearly"}</p>
+                          <p className="mt-1 break-all font-mono text-sm"><span className="font-sans">{rw ? "Kode y'ubwishyu" : "MoMo reference"}</span> {payment.transaction_reference}</p>
+                          <p className="text-xs text-muted-foreground">{rw ? "PIN yoherezwa kuri" : "PIN contact"} {payment.contact_phone}</p>
+                          <p className="mt-1 text-sm font-bold tabular-nums">{Number(payment.amount_rwf).toLocaleString()} RWF</p>
+                          <p className="mt-1 text-[10px] text-muted-foreground">{new Date(payment.created_at).toLocaleString()}</p>
+                        </div>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${payment.status === "pending" ? "bg-amber-100 text-amber-800" : payment.status === "verified" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
+                          {payment.status === "pending" ? <Clock3 className="size-3" /> : <CheckCircle2 className="size-3" />}
+                          {payment.status}
+                        </span>
+                      </div>
+                      {payment.status === "pending" && (
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          <Button type="button" variant="outline" className="h-10 rounded-full text-xs" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, false)}>
+                            <XCircle className="size-4" /> {rw ? "Ntibyemewe" : "Reject"}
+                          </Button>
+                          <Button type="button" className="h-10 rounded-full text-xs" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, true)}>
+                            <CheckCircle2 className="size-4" /> {reviewing === payment.id ? (rw ? "Tegereza…" : "Please wait…") : (rw ? "Emeza ubwishyu" : "Verify payment")}
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
             <section className="rounded-2xl border bg-card p-4 shadow-card">
               <label className="flex items-center justify-between gap-3 text-sm font-medium">
                 <span>{rw ? "Igihe cyo kureba amakuru" : "Analytics period"}</span>
@@ -209,48 +334,7 @@ function AdminPage() {
               <p className="mt-3 text-xs text-muted-foreground">{rw ? "Iyi mibare ibara ibikorwa gusa; nta mazina, telefone cyangwa amafaranga yoherezwa muri analytics." : "Counts only; names, phone numbers, amounts, and descriptions are never sent to analytics."}</p>
             </section>
 
-            <section className="rounded-2xl border bg-card p-4 shadow-card">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-bold">{rw ? "Ubwishyu bwa Cloud Backup" : "Cloud backup payments"}</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">{rw ? "Genzura ubwishyu bwakozwe kuri Mobile Money mbere yo gufungura cloud." : "Verify each Mobile Money transfer before activating cloud backup."}</p>
-                </div>
-                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{state.paymentRequests.filter((p) => p.status === "pending").length} {rw ? "bategereje" : "pending"}</span>
-              </div>
-              {reviewMessage && <p role="status" className="mb-3 rounded-xl bg-muted p-3 text-xs">{reviewMessage}</p>}
-              {state.paymentRequests.length === 0 ? (
-                <p className="rounded-xl bg-muted/50 p-4 text-center text-sm text-muted-foreground">{rw ? "Nta busabe bwo kwishyura buraboneka." : "No payment confirmations yet."}</p>
-              ) : (
-                <ul className="space-y-3">
-                  {state.paymentRequests.map((payment) => (
-                    <li key={payment.id} className="rounded-2xl border p-3">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <p className="font-semibold">{payment.payer_name}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">{payment.payer_phone} · {payment.plan === "monthly" ? "Monthly" : "Yearly"}</p>
-                          <p className="mt-1 text-sm font-bold tabular-nums">{Number(payment.amount_rwf).toLocaleString()} RWF</p>
-                          <p className="mt-1 text-[10px] text-muted-foreground">{new Date(payment.created_at).toLocaleString()} · {payment.user_id.slice(0, 8)}…</p>
-                        </div>
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${payment.status === "pending" ? "bg-amber-100 text-amber-800" : payment.status === "verified" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
-                          {payment.status === "pending" ? <Clock3 className="size-3" /> : <CheckCircle2 className="size-3" />}
-                          {payment.status}
-                        </span>
-                      </div>
-                      {payment.status === "pending" && (
-                        <div className="mt-3 grid grid-cols-2 gap-2">
-                          <Button type="button" variant="outline" className="h-10 rounded-full text-xs" disabled={reviewing === payment.id} onClick={() => void reviewPayment(payment.id, false)}>
-                            <XCircle className="size-4" /> {rw ? "Ntibyemewe" : "Reject"}
-                          </Button>
-                          <Button type="button" className="h-10 rounded-full text-xs" disabled={reviewing === payment.id} onClick={() => void reviewPayment(payment.id, true)}>
-                            <CheckCircle2 className="size-4" /> {reviewing === payment.id ? (rw ? "Tegereza…" : "Please wait…") : (rw ? "Emeza ubwishyu" : "Verify payment")}
-                          </Button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+
 
             <section className="rounded-2xl border bg-card p-4 shadow-card">
               <h2 className="mb-3 text-base font-bold">{rw ? "Paji zikunzwe" : "Most used pages"}</h2>
