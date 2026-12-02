@@ -489,3 +489,11 @@ html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: 
   from { transform: translate3d(var(--ikayi-tab-offset), 0, 0); }
   to { transform: translate3d(0, 0, 0); }
 }
+
+.ikayi-credit-form-drawer {
+  bottom: var(--ikayi-credit-inset, 0px);
+  max-height: calc(var(--ikayi-credit-height, 100dvh) - 12px);
+}
+.ikayi-credit-form-actions {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}

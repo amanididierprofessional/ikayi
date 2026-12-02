@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   ChevronDown,
@@ -183,26 +183,31 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
               })),
             ].sort((a, b) => a.at - b.at);
             const shown = history && openId === r.p.id ? txs : txs.slice(-4);
+            const toggle = () => { setOpenId(open ? null : r.p.id); setHistory(false); };
             return (
-              <li key={r.p.id} className="rounded-2xl bg-card p-3 shadow-card">
-                <div className="flex items-center gap-3">
-                  <Button variant="ghost" className="size-11 shrink-0 rounded-full bg-accent p-0 text-base font-bold text-accent-foreground" aria-label={`${t("edit")} ${r.p.name}`} onClick={() => setForm({ type: "edit", party: r.p })}>
+              <li key={r.p.id} className="cursor-pointer rounded-2xl bg-card p-3 shadow-card"
+                onClick={(event) => {
+                  if (event.target instanceof Element && !event.target.closest("button, a, input")) toggle();
+                }}>
+                <Button type="button" variant="ghost"
+                  className="h-auto w-full justify-start gap-3 p-0 text-left hover:bg-transparent"
+                  aria-label={r.p.name} aria-expanded={open} aria-controls={open ? `record-${r.p.id}` : undefined}
+                  onClick={toggle}>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-base font-bold text-accent-foreground">
                     {r.p.name[0]?.toUpperCase()}
-                  </Button>
-                  <Button variant="ghost" className="h-auto min-w-0 flex-1 justify-start p-0 text-left hover:bg-transparent" aria-label={r.p.name} aria-expanded={open} onClick={() => { setOpenId(open ? null : r.p.id); setHistory(false); }}>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{r.p.name}</span>
-                      <span className="block whitespace-normal text-[11px] font-normal text-muted-foreground">
-                        {r.p.phone || "—"} · {Math.floor((Date.now() - r.oldest) / 86400000)} {t("days")}
-                        {r.overdue && <span className="ml-1 text-destructive"> · {t("overdue")}</span>}
-                      </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{r.p.name}</span>
+                    <span className="block whitespace-normal text-[11px] font-normal text-muted-foreground">
+                      {r.p.phone || "—"} · {Math.floor((Date.now() - r.oldest) / 86400000)} {t("days")}
+                      {r.overdue && <span className="ml-1 text-destructive"> · {t("overdue")}</span>}
                     </span>
-                  </Button>
+                  </span>
                   <span className="shrink-0 text-sm font-bold tabular-nums text-primary">{fmt(r.balance)}</span>
-                  <ChevronDown className={`size-4 shrink-0 text-muted-foreground ${open ? "rotate-180" : ""}`} />
-                </div>
+                  <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground ${open ? "rotate-180" : ""}`} />
+                </Button>
                 {open && (
-                  <div className="mt-3 space-y-3 border-t pt-3">
+                  <div id={`record-${r.p.id}`} className="mt-3 space-y-3 border-t pt-3">
                     <ul className="space-y-2">
                       {shown.map((tx) => (
                         <li key={tx.key} className="flex justify-between gap-3 text-sm">
@@ -233,6 +238,10 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
                       <Button variant="outline" className="h-11 min-w-0 flex-1 rounded-full px-2 text-xs" onClick={() => setForm({ type: "debt", party: r.p })}>{t("addDebtLbl")}</Button>
                       <Button variant="ghost" size="icon" className="h-11 shrink-0 rounded-full text-destructive" title={rw ? "Siba umuntu" : "Delete person"} aria-label={rw ? "Siba umuntu" : "Delete person"} onClick={() => setRemoving(r.p)}><Trash2 /></Button>
                     </div>
+                    <Button type="button" variant="ghost" className="h-9 w-full rounded-full text-xs"
+                      onClick={() => setForm({ type: "edit", party: r.p })}>
+                      {t("edit")}
+                    </Button>
                     {kind === "customer" && r.p.phone && (
                       <div className="flex gap-2">
                         <Button type="button" variant="outline" className="h-11 flex-1 rounded-full border-success/40 text-success hover:bg-success/10" onClick={() => reminder(r.p, r.balance, "wa")}><MessageCircle className="size-4" />WhatsApp</Button>
@@ -247,8 +256,8 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
         </ul>
       )}
 
-      <Drawer open={!!form} onOpenChange={(o) => !o && setForm(null)}>
-        <DrawerContent className="max-h-[92dvh]">
+      <Drawer open={!!form} repositionInputs={false} onOpenChange={(o) => !o && setForm(null)}>
+        <DrawerContent data-credit-form-drawer className="ikayi-credit-form-drawer [&>div:first-child]:shrink-0">
           {form && <CreditForm type={form.type} party={form.party} balance={form.balance ?? 0} kind={kind} onDone={() => setForm(null)} />}
         </DrawerContent>
       </Drawer>
@@ -302,19 +311,58 @@ function CreditForm({ type, party, balance, kind, onDone }: { type: FormKind; pa
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const [phoneError, setPhoneError] = useState(false);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const drawer = formRef.current?.closest<HTMLElement>("[data-credit-form-drawer]");
+    if (!viewport || !drawer) return;
+    const resize = () => {
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      drawer.style.setProperty("--ikayi-credit-inset", `${inset}px`);
+      drawer.style.setProperty("--ikayi-credit-height", `${viewport.height}px`);
+      const fields = fieldsRef.current;
+      const focused = document.activeElement;
+      if (!fields || !focused || !fields.contains(focused)) return;
+      const bounds = fields.getBoundingClientRect();
+      const control = focused.getBoundingClientRect();
+      if (control.bottom > bounds.bottom) fields.scrollTop += control.bottom - bounds.bottom + 12;
+      else if (control.top < bounds.top) fields.scrollTop -= bounds.top - control.top + 12;
+    };
+    resize();
+    viewport.addEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+      drawer.style.removeProperty("--ikayi-credit-inset");
+      drawer.style.removeProperty("--ikayi-credit-height");
+    };
+  }, []);
+
   const title = type === "person" ? t("addParty") : type === "edit" ? t("edit") : type === "debt" ? t("addDebtLbl") : t("recordPayment");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const number = phone.trim();
+    if ((type === "person" || type === "edit") && number && !/^07[0-9]{8}$/.test(number)) {
+      setPhoneError(true);
+      phoneRef.current?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const n = Number(amount);
       const days = isoToDueDays(deadline || undefined);
-      if (type === "person") await addPerson(name, phone, kind, n || 0, desc, days);
+      if (type === "person") await addPerson(name, number, kind, n || 0, desc, days);
       else if (party) {
         if (type === "edit") {
           if (!name.trim()) throw new Error(t("name"));
-          await db.parties.update(party.id, { name: name.trim(), phone: phone.trim() });
+          await db.parties.update(party.id, { name: name.trim(), phone: number });
           await recordCreditOperation();
         } else if (type === "debt") await addDebt(party.id, n, desc, days);
         else await pay(party.id, n, date);
@@ -340,39 +388,55 @@ function CreditForm({ type, party, balance, kind, onDone }: { type: FormKind; pa
 
   return (
     <>
-      <DrawerHeader>
+      <DrawerHeader className="shrink-0">
         <DrawerTitle>{title}{party ? ` — ${party.name}` : ""}</DrawerTitle>
         <DrawerDescription>{type === "payment" ? `${t("balance")}: ${fmt(balance)}` : rw ? "Amakuru y'ideni" : "Credit details"}</DrawerDescription>
       </DrawerHeader>
-      <form onSubmit={submit} className="max-h-[70dvh] space-y-3 overflow-y-auto px-4 pb-7">
-        {(type === "person" || type === "edit") && (
-          <>
-            <label className="block space-y-1 text-sm">{t("name")}<Input aria-label={t("name")} autoFocus required value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-xl" /></label>
-            <label className="block space-y-1 text-sm">{t("phone")}<Input aria-label={t("phone")} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12 rounded-xl" /></label>
-          </>
-        )}
+      <form ref={formRef} onSubmit={submit} className="flex min-h-0 flex-col">
+        <div ref={fieldsRef} className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pb-3" data-vaul-no-drag>
+          {(type === "person" || type === "edit") && (
+            <>
+              <label className="block space-y-1 text-sm">{t("name")}<Input aria-label={t("name")} autoFocus required value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-xl" /></label>
+              <label className="block space-y-1 text-sm">
+                {t("phone")} {rw ? "(si ngombwa)" : "(optional)"}
+                <Input ref={phoneRef} type="tel" value={phone} aria-invalid={phoneError}
+                  aria-describedby={phoneError ? errorId : undefined}
+                  onChange={(e) => { setPhone(e.target.value); setPhoneError(false); }}
+                  className="h-12 rounded-xl aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive" />
+              </label>
+              {phoneError && (
+                <p id={errorId} role="alert" className="text-sm text-destructive">
+                  {rw ? "Andika nimero ya telefone y'imibare 10 itangirwa na 07, cyangwa uyisige ubusa."
+                    : "Enter a 10-digit phone number starting with 07, or leave it blank."}
+                </p>
+              )}
+            </>
+          )}
 
-        {type !== "edit" && type !== "payment" && (
-          <>
-            <label className="block space-y-1 text-sm">{t("description")}<Input aria-label={t("description")} value={desc} onChange={(e) => setDesc(e.target.value)} className="h-12 rounded-xl" placeholder={rw ? "Urugero: isuka, ifu…" : "e.g. flour, soap…"} /></label>
-            <div className="space-y-1.5">
-              <p className="flex items-center gap-1.5 text-sm font-medium"><CalendarDays className="size-4 text-primary" />{rw ? "Igihe cyo kwishyura (si ngombwa)" : "Payment deadline (optional)"}</p>
-              <DeadlinePicker valueIso={deadline} onChange={setDeadline} lang={lang === "rw" ? "rw" : "en"} placeholder={rw ? "Hitamo itariki" : "Pick a date"} />
-            </div>
-            <label className="block space-y-1 text-sm">{t("amount")} (RWF)<Input aria-label={t("amount")} type="number" inputMode="numeric" min={type === "person" ? 0 : 1} step="1" required={type !== "person"} value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12 rounded-xl text-lg font-semibold" /></label>
-          </>
-        )}
+          {type !== "edit" && type !== "payment" && (
+            <>
+              <label className="block space-y-1 text-sm">{t("description")}<Input aria-label={t("description")} value={desc} onChange={(e) => setDesc(e.target.value)} className="h-12 rounded-xl" placeholder={rw ? "Urugero: isuka, ifu…" : "e.g. flour, soap…"} /></label>
+              <div className="space-y-1.5">
+                <p className="flex items-center gap-1.5 text-sm font-medium"><CalendarDays className="size-4 text-primary" />{rw ? "Igihe cyo kwishyura (si ngombwa)" : "Payment deadline (optional)"}</p>
+                <DeadlinePicker valueIso={deadline} onChange={setDeadline} lang={lang === "rw" ? "rw" : "en"} placeholder={rw ? "Hitamo itariki" : "Pick a date"} />
+              </div>
+              <label className="block space-y-1 text-sm">{t("amount")} (RWF)<Input aria-label={t("amount")} type="number" inputMode="numeric" min={type === "person" ? 0 : 1} step="1" enterKeyHint="done" required={type !== "person"} value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12 rounded-xl text-lg font-semibold" /></label>
+            </>
+          )}
 
-        {type === "payment" && (
-          <>
-            <label className="block space-y-1 text-sm">{rw ? "Itariki y'ubwishyu" : "Payment date"}<Input aria-label={rw ? "Itariki y'ubwishyu" : "Payment date"} type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="h-12 rounded-xl" /></label>
-            <label className="block space-y-1 text-sm">{t("amount")} (RWF)<Input aria-label={t("amount")} type="number" inputMode="numeric" min={1} step="1" required value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12 rounded-xl text-lg font-semibold" autoFocus /></label>
-            <div className="grid grid-cols-3 gap-2">{[20, 50, 100].map((pct) => (<Button type="button" key={pct} variant={Number(amount) === Math.round((balance * pct) / 100) ? "default" : "outline"} className="h-11 rounded-full" onClick={() => setAmount(String(Math.round((balance * pct) / 100)))}>{pct}%</Button>))}</div>
-          </>
-        )}
+          {type === "payment" && (
+            <>
+              <label className="block space-y-1 text-sm">{rw ? "Itariki y'ubwishyu" : "Payment date"}<Input aria-label={rw ? "Itariki y'ubwishyu" : "Payment date"} type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="h-12 rounded-xl" /></label>
+              <label className="block space-y-1 text-sm">{t("amount")} (RWF)<Input aria-label={t("amount")} type="number" inputMode="numeric" min={1} step="1" required value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12 rounded-xl text-lg font-semibold" autoFocus /></label>
+              <div className="grid grid-cols-3 gap-2">{[20, 50, 100].map((pct) => (<Button type="button" key={pct} variant={Number(amount) === Math.round((balance * pct) / 100) ? "default" : "outline"} className="h-11 rounded-full" onClick={() => setAmount(String(Math.round((balance * pct) / 100)))}>{pct}%</Button>))}</div>
+            </>
+          )}
 
-        <Button type="submit" disabled={busy} className="h-12 w-full rounded-full">{busy ? t("pleaseWait") : t("save")}</Button>
-        <Button type="button" variant="ghost" className="w-full rounded-full" onClick={onDone}>{t("cancel")}</Button>
+        </div>
+        <div className="ikayi-credit-form-actions grid shrink-0 grid-cols-[auto_1fr] gap-2 border-t bg-background px-4 pt-3">
+          <Button type="button" variant="ghost" className="h-12 rounded-full" onClick={onDone}>{t("cancel")}</Button>
+          <Button type="submit" disabled={busy} className="h-12 w-full rounded-full">{busy ? t("pleaseWait") : t("save")}</Button>
+        </div>
       </form>
     </>
   );
