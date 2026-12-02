@@ -23,8 +23,18 @@ create index backup_payment_queue on public.backup_payment_requests (status, cre
 alter table public.backup_payment_requests enable row level security;
 revoke all on public.backup_payment_requests from public, anon, authenticated;
 grant select on public.backup_payment_requests to authenticated;
+-- app_metadata and amr come from the signed Auth token. Membership is checked live.
+create function public.has_google_backup_admin_access()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select auth.jwt()) -> 'app_metadata' ->> 'provider' = 'google', false)
+    and coalesce((select auth.jwt()) -> 'amr' @> '[{"method":"oauth"}]'::jsonb, false)
+    and exists (select 1 from public.app_admins where user_id = (select auth.uid()));
+$$;
+revoke all on function public.has_google_backup_admin_access() from public, anon, authenticated;
+grant execute on function public.has_google_backup_admin_access() to authenticated;
+
 create policy backup_payment_admin_read on public.backup_payment_requests for select to authenticated
-  using (exists (select 1 from public.app_admins where user_id = (select auth.uid())));
+  using ((select public.has_google_backup_admin_access()));
 
 create schema if not exists private;
 create table private.ikayi_backup_pin_secret (
@@ -88,7 +98,7 @@ declare
   digest bytea;
   pepper bytea;
 begin
-  if reviewer is null or not exists (select 1 from public.app_admins where user_id = reviewer) then
+  if not public.has_google_backup_admin_access() then
     raise exception 'admin_required';
   end if;
   if p_approve is null then raise exception 'review_decision_required'; end if;

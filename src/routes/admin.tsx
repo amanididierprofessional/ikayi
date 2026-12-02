@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BarChart3, Eye, Users, RefreshCw, CheckCircle2, XCircle, Clock3 } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { OPEN_PATH } from "@/lib/usage";
@@ -54,24 +53,23 @@ function AdminPage() {
   const [signingIn, setSigningIn] = useState(false);
   const [signInError, setSignInError] = useState("");
 
-  async function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function signIn() {
     if (signingIn) return;
-    const fields = new FormData(event.currentTarget);
     setSigningIn(true);
     setSignInError("");
     try {
       const client = await ensureSupabase();
       if (!client) throw new Error("Cloud unavailable");
-      const { error } = await client.auth.signInWithPassword({
-        email: String(fields.get("email") ?? "").trim(),
-        password: String(fields.get("password") ?? ""),
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: new URL("/admin", window.location.origin).href,
+          queryParams: { prompt: "select_account" },
+        },
       });
       if (error) throw error;
-      setRefreshTick((tick) => tick + 1);
     } catch {
-      setSignInError(rw ? "Kwinjira byanze. Reba email n'ijambo ry'ibanga." : "Sign-in failed. Check your email and password.");
-    } finally {
+      setSignInError("Google sign-in could not start. Please try again.");
       setSigningIn(false);
     }
   }
@@ -91,10 +89,10 @@ function AdminPage() {
       const { data: sess } = await client.auth.getSession();
       const uid = sess.session?.user?.id;
       if (!uid) return setState({ status: "signed_out" });
-      const { data: adminRows, error: adminErr } = await client.from("app_admins").select("user_id");
+      const { data: isAdmin, error: adminErr } = await client.rpc("has_google_backup_admin_access");
       if (cancelled) return;
       if (adminErr) return setState({ status: "error", message: adminErr.message });
-      if (!adminRows?.length) return setState({ status: "not_admin" });
+      if (!isAdmin) return setState({ status: "not_admin" });
       const [usageRes, profileRes, paymentRes] = await Promise.all([
         client.from("usage_daily").select("user_id,device_id,day,path,views"),
         client.from("profiles").select("id,full_name,phone"),
@@ -212,24 +210,19 @@ function AdminPage() {
       <main className="space-y-5 px-4 pb-12 pt-3">
         {state.status === "loading" && <p className="pt-10 text-center text-sm text-muted-foreground">{rw ? "Tegereza…" : "Loading…"}</p>}
         {state.status === "no_cloud" && <Notice>{rw ? "Cloud ntabwo ihujwe." : "Cloud is not configured for this build."}</Notice>}
-        {state.status === "signed_out" && (
-          <form className="space-y-3 rounded-2xl border bg-card p-4 shadow-card" onSubmit={signIn}>
-            <h2 className="font-bold">{rw ? "Injira nk'umuyobozi" : "Admin sign-in"}</h2>
-            <label className="block space-y-1 text-sm">Email<Input name="email" type="email" autoComplete="username" required /></label>
-            <label className="block space-y-1 text-sm">
-              {rw ? "Ijambo ry'ibanga" : "Password"}
-              <Input name="password" type="password" autoComplete="current-password" required />
-            </label>
-            <Button type="submit" disabled={signingIn} className="w-full">{rw ? "Injira" : "Sign in"}</Button>
+        {(state.status === "signed_out" || state.status === "not_admin") && (
+          <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-card">
+            <h2 className="font-bold">Admin sign-in</h2>
+            <p className="text-sm text-muted-foreground">
+              {state.status === "not_admin"
+                ? "This session does not have admin access. Choose an approved Google account."
+                : "Use the Google account assigned to you by Amawi."}
+            </p>
+            <Button type="button" disabled={signingIn} className="w-full" onClick={() => void signIn()}>
+              {signingIn ? "Opening Google…" : "Continue with Google"}
+            </Button>
             {signInError && <p role="alert" className="text-sm text-destructive">{signInError}</p>}
-          </form>
-        )}
-        {state.status === "not_admin" && (
-          <Notice>
-            {rw
-              ? "Konti yawe ntabwo ari admin. Ongeraho user ID yawe muri app_admins muri Supabase."
-              : "This account is not an admin. Add your user id to the app_admins table in Supabase (see supabase/schema.sql)."}
-          </Notice>
+          </section>
         )}
         {state.status === "error" && <Notice>{state.message}</Notice>}
 
