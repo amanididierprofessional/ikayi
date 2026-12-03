@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BookUser, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +19,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const activeIndex = tabs.findIndex(({ to }) => path === to);
   const previousIndex = useRef(activeIndex);
+  const navRef = useRef<HTMLElement | null>(null);
+  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
   const slide = useMemo(() => {
     if (activeIndex < 0 || previousIndex.current === activeIndex) return undefined;
     return activeIndex > previousIndex.current ? "forward" : "backward";
@@ -26,6 +29,35 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     previousIndex.current = activeIndex;
   }, [activeIndex]);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const link = linkRefs.current[activeIndex];
+    const content = link?.querySelector<HTMLElement>(".bottom-nav-link-content");
+    if (!nav || !link || !content || activeIndex < 0) return;
+
+    const updateIndicator = () => {
+      const navRect = nav.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      const contentWidth = content.getBoundingClientRect().width;
+      const width = Math.min(contentWidth + 20, linkRect.width - 12);
+      setIndicator({
+        left: linkRect.left - navRect.left + (linkRect.width - width) / 2,
+        width,
+      });
+    };
+
+    updateIndicator();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateIndicator) : null;
+    observer?.observe(nav);
+    observer?.observe(link);
+    observer?.observe(content);
+    window.addEventListener("resize", updateIndicator);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateIndicator);
+    };
+  }, [activeIndex, lang]);
 
   return (
     <div className="app-shell">
@@ -50,7 +82,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <span className="bottom-nav-indicator" aria-hidden="true" style={{ transform: `translateX(${Math.max(activeIndex, 0) * 100}%)` }} />
         {tabs.map(({ to, label, icon: Icon }) => {
           const active = to === "/" ? path === "/" : path.startsWith(to);
-          return <Link key={to} to={to} data-guide-target={to === "/" ? "customers" : to === "/i-owe" ? "suppliers" : "settings"} aria-label={label} aria-current={active ? "page" : undefined} className={`bottom-nav-link ${active ? "is-active" : ""}`}><Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} /><span className="truncate leading-none">{label}</span></Link>;
+          return <Link ref={(node) => { linkRefs.current[index] = node; }} key={to} to={to} data-guide-target={to === "/" ? "customers" : to === "/i-owe" ? "suppliers" : "settings"} aria-label={label} aria-current={active ? "page" : undefined} className={`bottom-nav-link ${active ? "is-active" : ""}`}><span className="bottom-nav-link-content"><Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} /><span className="truncate leading-none">{label}</span></span></Link>;
         })}
       </nav>
     </div>
