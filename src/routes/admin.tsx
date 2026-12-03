@@ -193,35 +193,28 @@ function AdminPage() {
   }, [state, period]);
 
   return (
-    <div className="min-h-screen bg-[#f7f4ee] text-[#292019]">
-      <header className="relative isolate overflow-hidden bg-[#302219] text-[#fff8ee]">
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-0 right-0 -z-10 w-full bg-cover bg-center sm:w-3/5"
-          style={{
-            backgroundImage: "linear-gradient(90deg, #302219, rgba(48, 34, 25, 0.42)), url('https://images.unsplash.com/photo-1587463646075-888e8afef90e?auto=format&fit=crop&w=1200&q=75')",
-          }}
-        />
-        <div className="mx-auto flex min-h-36 max-w-6xl items-center justify-between gap-4 px-4 py-8 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <img src={logo} alt="" className="size-11 rounded-md" />
-            <h1 className="text-3xl font-bold tracking-tight">Ikayi Admin</h1>
-          </div>
-          <Link to="/" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-[#a68d79] bg-[#34261e] px-4 text-sm font-semibold text-white hover:bg-[#483426]">
-            <ArrowLeft className="size-4" /> Back
-          </Link>
+    <div className="min-h-screen bg-[#f4f1eb] text-[#292019] md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+      <aside className="border-b border-[#46352a] bg-[#2c211a] px-4 py-4 text-white md:sticky md:top-0 md:h-screen md:border-b-0 md:px-5 md:py-7">
+        <div className="mb-4 flex items-center gap-3 md:mb-9">
+          <img src={logo} alt="" className="size-9 rounded-md" />
+          <h1 className="text-lg font-bold tracking-tight">Ikayi Admin</h1>
         </div>
-      </header>
+        {state.status === "ready" && (
+          <AdminNav label="Dashboard sections" options={["Payments", "Analytics", "Users"]} selected={section} onSelect={setSection} sidebar />
+        )}
+      </aside>
 
-      {state.status === "ready" && (
-        <div className="sticky top-0 z-10 border-b border-[#ded5c9] bg-[#fffdf8]/95 backdrop-blur-md">
-          <div className="mx-auto max-w-6xl px-4 py-2 sm:px-8">
-            <AdminNav label="Dashboard sections" options={["Payments", "Analytics", "Users"]} selected={section} onSelect={setSection} />
+      <div className="min-w-0">
+        <header className="border-b border-[#ded5c9] bg-[#fffdf8] px-4 py-4 sm:px-8">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+            <p className="text-sm font-semibold">{state.status === "ready" ? section : "Admin workspace"}</p>
+            <Link to="/" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-[#ded5c9] px-3 text-sm font-semibold hover:bg-[#f4e9dc]">
+              <ArrowLeft className="size-4" /> Back to Ikayi
+            </Link>
           </div>
-        </div>
-      )}
+        </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 sm:px-8">
+        <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 sm:px-8">
         {state.status === "loading" && <p className="pt-10 text-center text-sm text-[#6b594b]">Loading…</p>}
         {state.status === "no_cloud" && <Notice>Cloud is not configured for this build.</Notice>}
         {(state.status === "signed_out" || state.status === "not_admin") && (
@@ -266,7 +259,7 @@ function AdminPage() {
                 ))}
               </nav>
               {issuedPin && (
-                <div className="mb-3 space-y-2 rounded-xl border bg-[#f3eee5] p-4">
+                <div className="mb-3 space-y-2 rounded-md border bg-[#f3eee5] p-4">
                   <p className="text-sm font-semibold">Customer backup PIN</p>
                   <p className="font-mono text-3xl font-bold tracking-widest">{issuedPin.pin}</p>
                   <p className="text-sm">
@@ -284,7 +277,7 @@ function AdminPage() {
                   </div>
                 </div>
               )}
-              {reviewMessage && <p role="status" className="mb-3 rounded-xl bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
+              {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
               {tab === "active" ? (
                 state.planError ? (
                   <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">Could not load current plans. Refresh or ask the Supabase owner to check the plan-list migration.</p>
@@ -304,7 +297,7 @@ function AdminPage() {
               ) : state.paymentError ? (
                 <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">Could not load payment requests. Try refreshing.</p>
               ) : state.paymentRequests.length === 0 ? (
-                <p className="rounded-xl bg-[#f3eee5] p-4 text-center text-sm text-[#6b594b]">No pending payment requests.</p>
+                <p className="rounded-md bg-[#f3eee5] p-4 text-center text-sm text-[#6b594b]">No pending payment requests.</p>
               ) : (
                 <ul className="space-y-3">
                   {state.paymentRequests.map((payment) => (
@@ -439,26 +432,28 @@ function AdminPage() {
             )}
           </>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
 
-function AdminNav<T extends string>({ label, options, selected, onSelect }: {
+function AdminNav<T extends string>({ label, options, selected, onSelect, sidebar = false }: {
   label: string;
   options: readonly T[];
   selected: T;
   onSelect: (option: T) => void;
+  sidebar?: boolean;
 }) {
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-2">
+    <nav aria-label={label} className={sidebar ? "flex flex-wrap gap-2 md:flex-col" : "flex flex-wrap gap-2"}>
       {options.map((option) => (
         <button
           key={option}
           type="button"
           aria-pressed={selected === option}
           onClick={() => onSelect(option)}
-          className={`min-h-11 rounded-md px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b44214] motion-safe:transition-colors ${selected === option ? "bg-[#34261e] text-white" : "text-[#5d493b] hover:bg-[#f4e9dc]"}`}
+          className={`min-h-11 rounded-md px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b44214] motion-safe:transition-colors ${sidebar ? "text-left" : ""} ${selected === option ? "bg-[#b44214] text-white" : sidebar ? "text-[#f7eadd] hover:bg-[#46352a]" : "text-[#5d493b] hover:bg-[#f4e9dc]"}`}
         >
           {option}
         </button>
