@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BarChart3, Eye, Users, RefreshCw, CheckCircle2, XCircle, Clock3 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useI18n } from "@/lib/i18n";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { OPEN_PATH } from "@/lib/usage";
 import logo from "@/assets/ikayi-logo.png";
@@ -10,6 +9,7 @@ import logo from "@/assets/ikayi-logo.png";
 type UsageRow = { user_id: string; device_id: string; day: string; path: string; views: number };
 type Profile = { id: string; full_name: string | null; phone: string | null };
 type CloudBackupPayment = { id: string; payer_name: string; payer_phone: string; contact_phone: string; transaction_reference: string; plan: "monthly" | "yearly"; amount_rwf: number; status: "pending" | "verified" | "rejected"; created_at: string };
+type ActivePlan = Pick<CloudBackupPayment, "id" | "payer_name" | "contact_phone" | "transaction_reference" | "plan" | "amount_rwf"> & { expires_at: string };
 type IssuedPin = { pin: string; expires_at: string; contact_phone: string };
 type State =
   | { status: "loading" }
@@ -17,7 +17,7 @@ type State =
   | { status: "signed_out" }
   | { status: "not_admin" }
   | { status: "error"; message: string }
-  | { status: "ready"; rows: UsageRow[]; profiles: Map<string, Profile>; paymentRequests: CloudBackupPayment[] };
+  | { status: "ready"; rows: UsageRow[]; profiles: Map<string, Profile>; paymentRequests: CloudBackupPayment[]; activePlans: ActivePlan[]; paymentError: boolean; planError: boolean };
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -42,8 +42,7 @@ const PATH_LABELS: Record<string, string> = {
 };
 
 function AdminPage() {
-  const { lang } = useI18n();
-  const rw = lang === "rw";
+  const [tab, setTab] = useState<"pending" | "active">("pending");
   const [state, setState] = useState<State>({ status: "loading" });
   const [period, setPeriod] = useState<"7" | "30" | "90" | "365">("30");
   const [refreshTick, setRefreshTick] = useState(0);
@@ -93,14 +92,14 @@ function AdminPage() {
       if (cancelled) return;
       if (adminErr) return setState({ status: "error", message: adminErr.message });
       if (!isAdmin) return setState({ status: "not_admin" });
-      const [usageRes, profileRes, paymentRes] = await Promise.all([
+      const [usageRes, profileRes, paymentRes, planRes] = await Promise.all([
         client.from("usage_daily").select("user_id,device_id,day,path,views"),
         client.from("profiles").select("id,full_name,phone"),
-        client.from("backup_payment_requests").select("id,payer_name,payer_phone,contact_phone,transaction_reference,plan,amount_rwf,status,created_at").order("status").order("created_at", { ascending: false }).limit(100),
+        client.from("backup_payment_requests").select("id,payer_name,payer_phone,contact_phone,transaction_reference,plan,amount_rwf,status,created_at").eq("status", "pending").order("created_at"),
+        client.rpc("list_current_backup_plans"),
       ]);
       if (cancelled) return;
       if (usageRes.error) return setState({ status: "error", message: usageRes.error.message });
-      if (paymentRes.error) setReviewMessage(rw ? "Ubusabe bw'ubwishyu ntibwashoboye kuboneka." : "Could not load payment requests.");
       const profiles = new Map<string, Profile>(
         (profileRes.data ?? []).map((p: Profile) => [p.id, p]),
       );
@@ -109,6 +108,9 @@ function AdminPage() {
         rows: (usageRes.data ?? []) as UsageRow[],
         profiles,
         paymentRequests: (paymentRes.data ?? []) as CloudBackupPayment[],
+        activePlans: (planRes.data ?? []) as ActivePlan[],
+        paymentError: Boolean(paymentRes.error),
+        planError: Boolean(planRes.error),
       });
     })();
     return () => {
@@ -128,7 +130,7 @@ function AdminPage() {
         p_approve: approve,
       });
       if (error?.code === "23505") {
-        setReviewMessage(rw ? "Iyi kode y'ubwishyu yarakoreshejwe." : "This transaction reference has already been approved.");
+        setReviewMessage("This transaction reference has already been approved.");
         return;
       }
       if (error) throw error;
@@ -136,11 +138,9 @@ function AdminPage() {
         if (typeof data?.pin !== "string" || !/^\d{5}$/.test(data.pin)) throw new Error("PIN missing");
         setIssuedPin(data as IssuedPin);
       }
-      setReviewMessage(approve
-        ? (rw ? "Ubwishyu bwemejwe." : "Payment approved.")
-        : (rw ? "Ubusabe bwanzwe." : "Payment request rejected."));
+      setReviewMessage(approve ? "Payment approved." : "Payment request rejected.");
     } catch {
-      setReviewMessage(rw ? "Ntibyashobotse kugenzura ubu busabe. Vugurura urupapuro." : "Could not review this request. Refresh and try again.");
+      setReviewMessage("Could not review this request. Refresh and try again.");
     } finally {
       setReviewing(null);
       setRefreshTick((tick) => tick + 1);
@@ -151,9 +151,9 @@ function AdminPage() {
     if (!issuedPin) return;
     try {
       await navigator.clipboard.writeText(issuedPin.pin);
-      setReviewMessage(rw ? "PIN yakoporowe." : "PIN copied.");
+      setReviewMessage("PIN copied.");
     } catch {
-      setReviewMessage(rw ? "Koporora PIN byanze." : "Could not copy the PIN.");
+      setReviewMessage("Could not copy the PIN.");
     }
   }
 
@@ -191,34 +191,34 @@ function AdminPage() {
   }, [state, period]);
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
+    <div className="min-h-screen bg-[#f7f4ee] text-[#292019]">
+      <header className="flex items-center justify-between gap-4 border-b border-[#534238] bg-[#2c211a] px-5 py-5 text-[#fff8ee] sm:px-10">
         <div className="flex min-w-0 items-center gap-3">
           <img src={logo} alt="" className="size-11 rounded-xl" />
           <div>
             <h1 className="text-xl font-bold">Ikayi Admin</h1>
-            <p className="text-[11px] text-muted-foreground">
-              {rw ? "Ikoreshwa ry'app (nta madeni ahagaragara)" : "App usage (no credit data)"}
+            <p className="text-xs text-[#d6c4b2]">
+              Payments and app analytics
             </p>
           </div>
         </div>
-        <Button asChild variant="outline" className="h-9 rounded-full">
-          <Link to="/"><ArrowLeft className="size-4" />{rw ? "Subira" : "Back"}</Link>
+        <Button asChild variant="outline" className="h-9 rounded-md border-[#796457] bg-transparent text-[#fff8ee]">
+          <Link to="/"><ArrowLeft className="size-4" />Back</Link>
         </Button>
       </header>
 
-      <main className="space-y-5 px-4 pb-12 pt-3">
-        {state.status === "loading" && <p className="pt-10 text-center text-sm text-muted-foreground">{rw ? "Tegereza…" : "Loading…"}</p>}
-        {state.status === "no_cloud" && <Notice>{rw ? "Cloud ntabwo ihujwe." : "Cloud is not configured for this build."}</Notice>}
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-8 sm:px-8">
+        {state.status === "loading" && <p className="pt-10 text-center text-sm text-[#6b594b]">Loading…</p>}
+        {state.status === "no_cloud" && <Notice>Cloud is not configured for this build.</Notice>}
         {(state.status === "signed_out" || state.status === "not_admin") && (
-          <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-card">
+          <section className="mx-auto max-w-md space-y-3 rounded-md border border-[#ded5c9] bg-[#fffdf8] p-6">
             <h2 className="font-bold">Admin sign-in</h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-[#6b594b]">
               {state.status === "not_admin"
                 ? "This session does not have admin access. Choose an approved Google account."
                 : "Use the Google account assigned to you by Amawi."}
             </p>
-            <Button type="button" disabled={signingIn} className="w-full" onClick={() => void signIn()}>
+            <Button type="button" disabled={signingIn} className="w-full rounded-md bg-[#b44214] text-white hover:bg-[#943611]" onClick={() => void signIn()}>
               {signingIn ? "Opening Google…" : "Continue with Google"}
             </Button>
             {signInError && <p role="alert" className="text-sm text-destructive">{signInError}</p>}
@@ -228,61 +228,94 @@ function AdminPage() {
 
         {state.status === "ready" && stats && (
           <>
-            <section className="rounded-2xl border bg-card p-4 shadow-card">
-              <div className="mb-3 flex items-center justify-between gap-3">
+            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold">{rw ? "Ubwishyu bwa Cloud Backup" : "Cloud backup payments"}</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">{rw ? "Genzura ubwishyu bwakozwe kuri Mobile Money mbere yo gufungura cloud." : "Verify each Mobile Money transfer before activating cloud backup."}</p>
+                  <h2 className="text-2xl font-bold tracking-tight">Cloud backup payments</h2>
+                  <p className="mt-1 text-sm text-[#6b594b]">Match each request against your MoMo records before approving it.</p>
                 </div>
-                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{state.paymentRequests.filter((p) => p.status === "pending").length} {rw ? "bategereje" : "pending"}</span>
+                <Button className="rounded-md bg-[#fffdf8] text-[#292019]" type="button" variant="outline" onClick={() => setRefreshTick((tick) => tick + 1)}>
+                  <RefreshCw className="size-4" /> Refresh
+                </Button>
               </div>
+              <nav aria-label="Payment views" className="mb-4 flex flex-wrap gap-2 border-b border-[#ded5c9] pb-3">
+                {(["pending", "active"] as const).map((view) => (
+                  <button
+                    key={view}
+                    type="button"
+                    aria-pressed={tab === view}
+                    onClick={() => setTab(view)}
+                    className={`min-h-11 rounded-md px-4 text-sm font-semibold ${tab === view ? "bg-[#34261e] text-white" : "text-[#5d493b] hover:bg-[#f4e9dc]"}`}
+                  >
+                    {view === "pending" ? "Pending" : "Currently in plan"}
+                  </button>
+                ))}
+              </nav>
               {issuedPin && (
-                <div className="mb-3 space-y-2 rounded-xl border bg-muted p-4">
-                  <p className="text-sm font-semibold">{rw ? "PIN y'umukiliya" : "Customer backup PIN"}</p>
+                <div className="mb-3 space-y-2 rounded-xl border bg-[#f3eee5] p-4">
+                  <p className="text-sm font-semibold">Customer backup PIN</p>
                   <p className="font-mono text-3xl font-bold tracking-widest">{issuedPin.pin}</p>
                   <p className="text-sm">
-                    {rw ? "Ohereza kuri" : "Send to"} {issuedPin.contact_phone}
-                    {" · "}{rw ? "Irangira" : "Expires"} {new Date(issuedPin.expires_at).toLocaleString(rw ? "rw-RW" : "en-RW", { timeZone: "Africa/Kigali" })}
+                    Send to {issuedPin.contact_phone}
+                    {" · Expires "}{new Date(issuedPin.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    {rw ? "Koporora PIN mbere yo gufunga aka gace." : "Copy the PIN before closing this panel. It is shown once."}
+                  <p className="text-xs text-[#6b594b]">
+                    Copy the PIN before closing this panel. It is shown once.
                   </p>
                   <div className="flex gap-2">
-                    <Button type="button" onClick={() => void copyPin()}>{rw ? "Koporora PIN" : "Copy PIN"}</Button>
+                    <Button type="button" onClick={() => void copyPin()}>Copy PIN</Button>
                     <Button type="button" variant="outline" onClick={() => { setIssuedPin(null); setReviewMessage(""); }}>
-                      {rw ? "Funga" : "Close"}
+                      Close
                     </Button>
                   </div>
                 </div>
               )}
-              {reviewMessage && <p role="status" className="mb-3 rounded-xl bg-muted p-3 text-xs">{reviewMessage}</p>}
-              {state.paymentRequests.length === 0 ? (
-                <p className="rounded-xl bg-muted/50 p-4 text-center text-sm text-muted-foreground">{rw ? "Nta busabe bwo kwishyura buraboneka." : "No payment confirmations yet."}</p>
+              {reviewMessage && <p role="status" className="mb-3 rounded-xl bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
+              {tab === "active" ? (
+                state.planError ? (
+                  <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">Could not load current plans. Refresh or ask the Supabase owner to check the plan-list migration.</p>
+                ) : state.activePlans.length === 0 ? (
+                  <p className="rounded-md bg-[#f3eee5] p-4 text-sm">No current plans.</p>
+                ) : (
+                  <ul className="divide-y divide-[#ded5c9]">
+                    {state.activePlans.map((plan) => (
+                      <li key={plan.id} className="grid gap-2 py-4 text-sm sm:grid-cols-3">
+                        <div><p className="font-semibold">{plan.payer_name}</p><p>{plan.contact_phone}</p></div>
+                        <div><p className="font-semibold">{plan.plan === "monthly" ? "Monthly" : "Yearly"} · {plan.amount_rwf.toLocaleString("en-RW")} RWF</p><p className="break-all">{plan.transaction_reference}</p></div>
+                        <p>Expires {new Date(plan.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })} (Kigali)</p>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : state.paymentError ? (
+                <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">Could not load payment requests. Try refreshing.</p>
+              ) : state.paymentRequests.length === 0 ? (
+                <p className="rounded-xl bg-[#f3eee5] p-4 text-center text-sm text-[#6b594b]">No pending payment requests.</p>
               ) : (
                 <ul className="space-y-3">
                   {state.paymentRequests.map((payment) => (
-                    <li key={payment.id} className="rounded-2xl border p-3">
+                    <li key={payment.id} className="rounded-md border border-[#ded5c9] p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="font-semibold">{payment.payer_name}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">{payment.payer_phone} · {payment.plan === "monthly" ? "Monthly" : "Yearly"}</p>
-                          <p className="mt-1 break-all font-mono text-sm"><span className="font-sans">{rw ? "Kode y'ubwishyu" : "MoMo reference"}</span> {payment.transaction_reference}</p>
-                          <p className="text-xs text-muted-foreground">{rw ? "PIN yoherezwa kuri" : "PIN contact"} {payment.contact_phone}</p>
+                          <p className="mt-0.5 text-xs text-[#6b594b]">{payment.payer_phone} · {payment.plan === "monthly" ? "Monthly" : "Yearly"}</p>
+                          <p className="mt-1 break-all font-mono text-sm"><span className="font-sans">MoMo reference</span> {payment.transaction_reference}</p>
+                          <p className="text-xs text-[#6b594b]">PIN contact {payment.contact_phone}</p>
                           <p className="mt-1 text-sm font-bold tabular-nums">{Number(payment.amount_rwf).toLocaleString()} RWF</p>
-                          <p className="mt-1 text-[10px] text-muted-foreground">{new Date(payment.created_at).toLocaleString()}</p>
+                          <p className="mt-1 text-[10px] text-[#6b594b]">{new Date(payment.created_at).toLocaleString()}</p>
                         </div>
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${payment.status === "pending" ? "bg-amber-100 text-amber-800" : payment.status === "verified" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
+                        <span className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-bold ${payment.status === "pending" ? "bg-amber-100 text-amber-800" : payment.status === "verified" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
                           {payment.status === "pending" ? <Clock3 className="size-3" /> : <CheckCircle2 className="size-3" />}
                           {payment.status}
                         </span>
                       </div>
                       {payment.status === "pending" && (
                         <div className="mt-3 grid grid-cols-2 gap-2">
-                          <Button type="button" variant="outline" className="h-10 rounded-full text-xs" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, false)}>
-                            <XCircle className="size-4" /> {rw ? "Ntibyemewe" : "Reject"}
+                          <Button type="button" variant="outline" className="h-10 rounded-md text-xs" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, false)}>
+                            <XCircle className="size-4" /> Reject
                           </Button>
-                          <Button type="button" className="h-10 rounded-full text-xs" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, true)}>
-                            <CheckCircle2 className="size-4" /> {reviewing === payment.id ? (rw ? "Tegereza…" : "Please wait…") : (rw ? "Emeza ubwishyu" : "Verify payment")}
+                          <Button type="button" className="h-10 rounded-md bg-[#b44214] text-xs text-white hover:bg-[#943611]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, true)}>
+                            <CheckCircle2 className="size-4" /> {reviewing === payment.id ? "Please wait…" : "Approve payment"}
                           </Button>
                         </div>
                       )}
@@ -292,47 +325,45 @@ function AdminPage() {
               )}
             </section>
 
-            <section className="rounded-2xl border bg-card p-4 shadow-card">
+            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
               <label className="flex items-center justify-between gap-3 text-sm font-medium">
-                <span>{rw ? "Igihe cyo kureba amakuru" : "Analytics period"}</span>
-                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-xl" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />{rw ? "Vugurura" : "Refresh"}</Button><select aria-label={rw ? "Igihe cyo kureba amakuru" : "Analytics period"} className="rounded-xl border bg-background px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
-                  <option value="7">{rw ? "Iminsi 7" : "7 days"}</option>
-                  <option value="30">{rw ? "Ukwezi" : "30 days"}</option>
-                  <option value="90">{rw ? "Iminsi 90" : "90 days"}</option>
-                  <option value="365">{rw ? "Umwaka" : "1 year"}</option>
+                <span>Analytics period</span>
+                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-xl" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />Refresh</Button><select aria-label="Analytics period" className="rounded-xl border border-[#ded5c9] bg-[#fffdf8] px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
+                  <option value="7">7 days</option>
+                  <option value="30">30 days</option>
+                  <option value="90">90 days</option>
+                  <option value="365">1 year</option>
                 </select></div>
               </label>
             </section>
             <section className="grid grid-cols-3 gap-2">
-              <Stat icon={<Users className="size-4" />} label={rw ? "Konti zose" : "Signed-up users"} value={stats.totalUsers} />
-              <Stat icon={<Eye className="size-4" />} label={rw ? "Bakoresheje muri iki gihe" : "Active in period"} value={stats.activeUsers} />
-              <Stat icon={<BarChart3 className="size-4" />} label={rw ? "Paji zafunguwe" : "Page views"} value={stats.totalViews} />
+              <Stat icon={<Users className="size-4" />} label="Signed-up users" value={stats.totalUsers} />
+              <Stat icon={<Eye className="size-4" />} label="Active in period" value={stats.activeUsers} />
+              <Stat icon={<BarChart3 className="size-4" />} label="Page views" value={stats.totalViews} />
             </section>
 
-            <section className="rounded-2xl border bg-card p-4 shadow-card">
-              <h2 className="mb-3 text-base font-bold">{rw ? "Ibikorwa by'ingenzi" : "Key actions"}</h2>
+            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+              <h2 className="mb-3 text-base font-bold">Key actions</h2>
               <ul className="space-y-2">
-                {stats.actions.length === 0 && <li className="text-sm text-muted-foreground">{rw ? "Nta makuru aracyariho." : "No data yet."}</li>}
+                {stats.actions.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
                 {stats.actions.map(([action, count]) => {
-                  const labels: Record<string, { en: string; rw: string }> = {
-                    customer_added: { en: "Debtors added", rw: "Abagomba kwishyura bongeweho" },
-                    supplier_added: { en: "Creditors added", rw: "Abantu ngomba kwishyura bongeweho" },
-                    debt_added: { en: "Debts recorded", rw: "Amadeni yanditswe" },
-                    payment_recorded: { en: "Payments recorded", rw: "Ubwishyu bwanditswe" },
-                    person_deleted: { en: "People deleted", rw: "Abantu basibwe" },
+                  const labels: Record<string, string> = {
+                    customer_added: "Debtors added",
+                    supplier_added: "Creditors added",
+                    debt_added: "Debts recorded",
+                    payment_recorded: "Payments recorded",
+                    person_deleted: "People deleted",
                   };
-                  return <li key={action} className="flex items-center justify-between gap-3 text-sm"><span>{labels[action]?.[rw ? "rw" : "en"] ?? action}</span><span className="font-semibold tabular-nums">{count}</span></li>;
+                  return <li key={action} className="flex items-center justify-between gap-3 text-sm"><span>{labels[action] ?? action}</span><span className="font-semibold tabular-nums">{count}</span></li>;
                 })}
               </ul>
-              <p className="mt-3 text-xs text-muted-foreground">{rw ? "Iyi mibare ibara ibikorwa gusa; nta mazina, telefone cyangwa amafaranga yoherezwa muri analytics." : "Counts only; names, phone numbers, amounts, and descriptions are never sent to analytics."}</p>
+              <p className="mt-3 text-xs text-[#6b594b]">Counts only; names, phone numbers, amounts, and descriptions are never sent to analytics.</p>
             </section>
 
-
-
-            <section className="rounded-2xl border bg-card p-4 shadow-card">
-              <h2 className="mb-3 text-base font-bold">{rw ? "Paji zikunzwe" : "Most used pages"}</h2>
+            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+              <h2 className="mb-3 text-base font-bold">Most used pages</h2>
               <ul className="space-y-2">
-                {stats.pages.length === 0 && <li className="text-sm text-muted-foreground">{rw ? "Nta makuru aracyariho." : "No data yet."}</li>}
+                {stats.pages.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
                 {stats.pages.map(([path, views]) => (
                   <li key={path} className="flex items-center justify-between gap-3 text-sm">
                     <span>{PATH_LABELS[path] ?? path}</span>
@@ -342,10 +373,10 @@ function AdminPage() {
               </ul>
             </section>
 
-            <section className="rounded-2xl border bg-card p-4 shadow-card">
-              <h2 className="mb-3 text-base font-bold">{rw ? "Abakoresha" : "Users"}</h2>
+            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+              <h2 className="mb-3 text-base font-bold">Users</h2>
               <ul className="space-y-3">
-                {stats.users.size === 0 && <li className="text-sm text-muted-foreground">{rw ? "Nta makuru aracyariho." : "No data yet."}</li>}
+                {stats.users.size === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
                 {[...stats.users.entries()]
                   .sort((a, b) => b[1].lastDay.localeCompare(a[1].lastDay))
                   .map(([uid, u]) => {
@@ -355,10 +386,10 @@ function AdminPage() {
                       <li key={uid} className="border-b pb-3 text-sm last:border-0 last:pb-0">
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-semibold">{name}</span>
-                          <span className="text-xs text-muted-foreground">{rw ? "yaherukaga" : "last active"} {u.lastDay || "—"}</span>
+                          <span className="text-xs text-[#6b594b]">last active {u.lastDay || "—"}</span>
                         </div>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {u.opens} {rw ? "ufungure" : "opens"} · {u.views} {rw ? "paji" : "views"} · {u.devices.size} {rw ? "telefone" : "device(s)"}
+                        <p className="mt-0.5 text-xs text-[#6b594b]">
+                          {u.opens} opens · {u.views} views · {u.devices.size} device(s)
                         </p>
                       </li>
                     );
@@ -366,10 +397,10 @@ function AdminPage() {
               </ul>
             </section>
 
-            <section className="rounded-2xl border bg-card p-4 shadow-card">
-              <h2 className="mb-3 text-base font-bold">{rw ? "Ufungurwa buri munsi" : "Opens per day"}</h2>
+            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+              <h2 className="mb-3 text-base font-bold">Opens per day</h2>
               <ul className="space-y-2">
-                {stats.days.length === 0 && <li className="text-sm text-muted-foreground">{rw ? "Nta makuru aracyariho." : "No data yet."}</li>}
+                {stats.days.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
                 {stats.days.map(([day, opens]) => (
                   <li key={day} className="flex items-center justify-between gap-3 text-sm">
                     <span className="tabular-nums">{day}</span>
@@ -387,8 +418,8 @@ function AdminPage() {
 
 function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
   return (
-    <div className="rounded-2xl border bg-card p-3 text-center shadow-card">
-      <p className="mx-auto mb-1 flex items-center justify-center gap-1 text-[11px] text-muted-foreground">{icon}{label}</p>
+    <div className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-4 text-center">
+      <p className="mx-auto mb-1 flex items-center justify-center gap-1 text-[11px] text-[#6b594b]">{icon}{label}</p>
       <p className="text-2xl font-bold tabular-nums">{value}</p>
     </div>
   );
