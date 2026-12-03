@@ -25,7 +25,7 @@ const merchantCode = (import.meta.env["VITE_MOMO_MERCHANT_CODE"] ?? "").trim();
 
 const receiptStorageKey = "ikayi.backupPaymentReceipt";
 
-const testMode = merchantCode === "TEST-ONLY";
+const testMode = !merchantCode || merchantCode === "TEST-ONLY" || merchantCode === "000000";
 
 function CloudBackupPage() {
   const navigate = useNavigate();
@@ -101,7 +101,7 @@ function CloudBackupPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!merchantCode || busy) return;
+    if (busy) return;
     const fields = new FormData(event.currentTarget);
     const payerPhone = String(fields.get("payerPhone") ?? "");
     setBusy(true);
@@ -236,11 +236,10 @@ function CloudBackupPage() {
                 <p className="mt-1 text-sm leading-5 text-white/65">{testMode ? (rw ? "Ntukohereze amafaranga. Komeza wuzuze ifishi y’igerageza." : "Do not send money. Continue to the test form.") : rw ? "Ohereza amafaranga angana n'igiciro wahisemo kuri kode y'umucuruzi iri hano." : "Send the exact amount for your selected plan to the merchant code below."}</p>
               </div>
             </div>
-            {merchantCode ? (<>
             <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">{rw ? "Kode yo kwishyuraho" : "MoMo merchant code"}</p>
-                <p className="mt-2 text-3xl font-extrabold tracking-[0.08em] text-white">{testMode ? "****** ** **" : merchantCode}</p>
+                <p className="mt-2 text-3xl font-extrabold tracking-[0.08em] text-white">{testMode ? "000000" : merchantCode}</p>
                 <p className="mt-1 text-xs text-white/55">Mobile Money · Rwanda</p>
                 {!testMode && <p className="mt-3 text-sm font-semibold text-[#F2A66F]">{plan === "monthly" ? "500 RWF" : "5,000 RWF"} <span className="font-normal text-white/60">{rw ? "ugomba kohereza" : "to send"}</span></p>}
               </div>
@@ -249,11 +248,6 @@ function CloudBackupPage() {
               </Button>}
             </div>
             {!testMode && <p className="mt-4 text-xs leading-5 text-white/55">{rw ? "Umaze kwishyura, subira ku rubuga ukomeze intambwe ya gatatu." : "After completing the transfer on your phone, return here and continue to step three."}</p>}
-            </>) : (
-              <p className="mt-4 text-sm text-white/80">
-                {rw ? "Kwishyura ntibirafungurwa. Tegereza kode y'umucuruzi." : "Payments are closed until Amawi publishes its merchant code."}
-              </p>
-            )}
           </section>
 
           <section className="mt-5 overflow-hidden rounded-[28px] border border-border bg-card p-5 shadow-sm sm:p-7">
@@ -296,7 +290,7 @@ function CloudBackupPage() {
                     <Button type="button" variant="outline" className="mt-4" onClick={dismissReceipt}>{rw ? "Tangira ubundi busabe" : "Start a new request"}</Button>
                   )}
                 </div>
-              ) : merchantCode ? (
+              ) : (
                 <form className="space-y-4" onSubmit={submit}>
                   <label className="block space-y-2 text-sm font-semibold">
                     {rw ? "Amazina wakoresheje wishyura" : "Name used for the payment"}
@@ -325,8 +319,6 @@ function CloudBackupPage() {
                   <p className="text-center text-xs leading-5 text-muted-foreground">{rw ? "Cloud ntizafungurwa kugeza tumaze kugenzura ko twakiriye amafaranga." : "Cloud Backup is activated only after a team member manually verifies the payment."}</p>
                   {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 </form>
-              ) : (
-                <p className="text-sm text-muted-foreground">{rw ? "Ubusabe buzafungurwa kwishyura nibitangira." : "The confirmation form will open when payments are available."}</p>
               )}
             </div>
           </section>
