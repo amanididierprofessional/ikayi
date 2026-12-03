@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BarChart3, Eye, Users, RefreshCw, CheckCircle2, XCircle, Clock3 } from "lucide-react";
+import { ArrowLeft, BarChart3, Eye, Users, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
 import { OPEN_PATH } from "@/lib/usage";
-import logo from "@/assets/ikayi-logo.png";
+const logo = "/feather-app-icon-transparent-1024.png";
 
 type UsageRow = { user_id: string; device_id: string; day: string; path: string; views: number };
 type Profile = { id: string; full_name: string | null; phone: string | null };
@@ -192,9 +192,14 @@ function AdminPage() {
     };
   }, [state, period]);
 
+  const payments = state.status === "ready" ? (tab === "active" ? state.activePlans : state.paymentRequests) : [];
+  const paymentListFailed = state.status === "ready" && (tab === "active" ? state.planError : state.paymentError);
+  const total = payments.reduce((sum, payment) => sum + payment.amount_rwf, 0);
+  const monthlyCount = payments.filter((payment) => payment.plan === "monthly").length;
+
   return (
-    <div className="min-h-screen bg-[#f4f1eb] text-[#292019] md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="border-b border-[#46352a] bg-[#2c211a] px-4 py-4 text-white md:sticky md:top-0 md:h-screen md:border-b-0 md:px-5 md:py-7">
+    <div className="min-h-screen bg-[#f4f5f6] text-[#292019] md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+      <aside className="border-b border-[#46352a] bg-[#202224] px-4 py-4 text-white md:sticky md:top-0 md:h-screen md:border-b-0 md:px-5 md:py-7">
         <div className="mb-4 flex items-center gap-3 md:mb-9">
           <img src={logo} alt="" className="size-9 rounded-md" />
           <h1 className="text-lg font-bold tracking-tight">Ikayi Admin</h1>
@@ -205,10 +210,10 @@ function AdminPage() {
       </aside>
 
       <div className="min-w-0">
-        <header className="border-b border-[#ded5c9] bg-[#fffdf8] px-4 py-4 sm:px-8">
+        <header className="border-b border-[#dfe2e5] bg-[#ffffff] px-4 py-4 sm:px-8">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
             <p className="text-sm font-semibold">{state.status === "ready" ? section : "Admin workspace"}</p>
-            <Link to="/" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-[#ded5c9] px-3 text-sm font-semibold hover:bg-[#f4e9dc]">
+            <Link to="/" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-[#dfe2e5] px-3 text-sm font-semibold hover:bg-[#f4e9dc]">
               <ArrowLeft className="size-4" /> Back to Ikayi
             </Link>
           </div>
@@ -218,7 +223,7 @@ function AdminPage() {
         {state.status === "loading" && <p className="pt-10 text-center text-sm text-[#6b594b]">Loading…</p>}
         {state.status === "no_cloud" && <Notice>Cloud is not configured for this build.</Notice>}
         {(state.status === "signed_out" || state.status === "not_admin") && (
-          <section className="mx-auto max-w-md space-y-3 rounded-md border border-[#ded5c9] bg-[#fffdf8] p-6">
+          <section className="mx-auto max-w-md space-y-3 rounded-md border border-[#dfe2e5] bg-[#ffffff] p-6">
             <h2 className="font-bold">Admin sign-in</h2>
             <p className="text-sm text-[#6b594b]">
               {state.status === "not_admin"
@@ -235,17 +240,17 @@ function AdminPage() {
 
         {state.status === "ready" && stats && (
           <>
-            {section === "Payments" && <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+            {section === "Payments" && <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-bold tracking-tight">Cloud backup payments</h2>
                   <p className="mt-1 text-sm text-[#6b594b]">Match each request against your MoMo records before approving it.</p>
                 </div>
-                <Button className="rounded-md border-[#ded5c9] bg-[#fffdf8] text-[#292019] hover:bg-[#f3eee5] hover:text-[#292019]" type="button" variant="outline" onClick={() => setRefreshTick((tick) => tick + 1)}>
+                <Button className="rounded-md border-[#dfe2e5] bg-[#ffffff] text-[#292019] hover:bg-[#f3eee5] hover:text-[#292019]" type="button" variant="outline" onClick={() => setRefreshTick((tick) => tick + 1)}>
                   <RefreshCw className="size-4" /> Refresh
                 </Button>
               </div>
-              <nav aria-label="Payment views" className="mb-4 flex flex-wrap gap-2 border-b border-[#ded5c9] pb-3">
+              <nav aria-label="Payment views" className="mb-4 flex flex-wrap gap-2 border-b border-[#dfe2e5] pb-3">
                 {(["pending", "active"] as const).map((view) => (
                   <button
                     key={view}
@@ -278,65 +283,78 @@ function AdminPage() {
                 </div>
               )}
               {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
-              {tab === "active" ? (
-                state.planError ? (
-                  <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">Could not load current plans. Refresh or ask the Supabase owner to check the plan-list migration.</p>
-                ) : state.activePlans.length === 0 ? (
-                  <p className="rounded-md bg-[#f3eee5] p-4 text-sm">No current plans.</p>
-                ) : (
-                  <ul className="divide-y divide-[#ded5c9]">
-                    {state.activePlans.map((plan) => (
-                      <li key={plan.id} className="grid gap-2 py-4 text-sm sm:grid-cols-3">
-                        <div><p className="font-semibold">{plan.payer_name}</p><p>{plan.contact_phone}</p></div>
-                        <div><p className="font-semibold">{plan.plan === "monthly" ? "Monthly" : "Yearly"} · {plan.amount_rwf.toLocaleString("en-RW")} RWF</p><p className="break-all">{plan.transaction_reference}</p></div>
-                        <p>Expires {new Date(plan.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })} (Kigali)</p>
-                      </li>
-                    ))}
-                  </ul>
-                )
-              ) : state.paymentError ? (
-                <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">Could not load payment requests. Try refreshing.</p>
-              ) : state.paymentRequests.length === 0 ? (
-                <p className="rounded-md bg-[#f3eee5] p-4 text-center text-sm text-[#6b594b]">No pending payment requests.</p>
+              {paymentListFailed ? (
+                <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">
+                  Could not load {tab === "active" ? "current plans" : "pending requests"}. Try refreshing.
+                </p>
               ) : (
-                <ul className="space-y-3">
-                  {state.paymentRequests.map((payment) => (
-                    <li key={payment.id} className="rounded-md border border-[#ded5c9] p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <p className="font-semibold">{payment.payer_name}</p>
-                          <p className="mt-0.5 text-xs text-[#6b594b]">{payment.payer_phone} · {payment.plan === "monthly" ? "Monthly" : "Yearly"}</p>
-                          <p className="mt-1 break-all font-mono text-sm"><span className="font-sans">MoMo reference</span> {payment.transaction_reference}</p>
-                          <p className="text-xs text-[#6b594b]">PIN contact {payment.contact_phone}</p>
-                          <p className="mt-1 text-sm font-bold tabular-nums">{Number(payment.amount_rwf).toLocaleString()} RWF</p>
-                          <p className="mt-1 text-[10px] text-[#6b594b]">{new Date(payment.created_at).toLocaleString()}</p>
-                        </div>
-                        <span className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-bold ${payment.status === "pending" ? "bg-amber-100 text-amber-800" : payment.status === "verified" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
-                          {payment.status === "pending" ? <Clock3 className="size-3" /> : <CheckCircle2 className="size-3" />}
-                          {payment.status}
-                        </span>
+                <>
+                  <dl className="mb-5 grid grid-cols-2 divide-x divide-[#dfe2e5] rounded-md border border-[#dfe2e5] sm:grid-cols-4">
+                    {[
+                      [tab === "active" ? "Current plans" : "Pending payments", payments.length],
+                      [tab === "active" ? "Current plan total" : "Total pending amount", formatRwf(total)],
+                      ["Monthly", monthlyCount],
+                      ["Yearly", payments.length - monthlyCount],
+                    ].map(([label, value]) => (
+                      <div key={label} className="px-4 py-3">
+                        <dt className="text-xs font-medium text-[#555d64]">{label}</dt>
+                        <dd className="mt-1 text-lg font-bold tabular-nums">{value}</dd>
                       </div>
-                      {payment.status === "pending" && (
-                        <div className="mt-3 grid grid-cols-2 gap-2">
-                          <Button type="button" variant="outline" className="h-10 rounded-md text-xs" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, false)}>
-                            <XCircle className="size-4" /> Reject
-                          </Button>
-                          <Button type="button" className="h-10 rounded-md bg-[#b44214] text-xs text-white hover:bg-[#943611]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, true)}>
-                            <CheckCircle2 className="size-4" /> {reviewing === payment.id ? "Please wait…" : "Approve payment"}
-                          </Button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </dl>
+                  {payments.length === 0 ? (
+                    <p className="rounded-md border border-[#dfe2e5] bg-[#f4f5f6] p-5 text-sm text-[#555d64]">
+                      {tab === "active" ? "No current plans." : "No pending payment requests."}
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto rounded-md border border-[#dfe2e5]">
+                      <table className="w-full min-w-[46rem] text-left text-sm">
+                        <caption className="sr-only">{tab === "active" ? "Current backup plans" : "Pending payment requests"}</caption>
+                        <thead className="bg-[#f1f2f3] text-xs text-[#363d43]">
+                          <tr>
+                            {(tab === "active"
+                              ? ["MoMo reference", "Payer", "Plan", "Amount", "PIN contact", "Expires (Kigali)"]
+                              : ["MoMo reference", "Payer", "Plan", "Amount", "PIN contact", "Submitted (Kigali)", "Actions"]
+                            ).map((label) => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3">{label}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#dfe2e5]">
+                          {payments.map((payment) => (
+                            <tr key={payment.id} className="hover:bg-[#f8f9fa]">
+                              <td className="break-all px-4 py-3 font-mono text-xs">{payment.transaction_reference}</td>
+                              <th scope="row" className="px-4 py-3 font-semibold">
+                                {payment.payer_name}
+                                {"payer_phone" in payment && <span className="block whitespace-nowrap text-xs font-normal text-[#555d64]">{payment.payer_phone}</span>}
+                              </th>
+                              <td className="px-4 py-3">{payment.plan === "monthly" ? "Monthly" : "Yearly"}</td>
+                              <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">{formatRwf(payment.amount_rwf)}</td>
+                              <td className="whitespace-nowrap px-4 py-3">{payment.contact_phone}</td>
+                              <td className="whitespace-nowrap px-4 py-3">{new Date("expires_at" in payment ? payment.expires_at : payment.created_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</td>
+                              {"created_at" in payment && (
+                                <td className="px-4 py-3">
+                                  <div className="flex gap-2">
+                                    <Button type="button" variant="outline" className="rounded-md border-[#dfe2e5] bg-white text-[#292019] hover:bg-[#f1f2f3] hover:text-[#292019]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, false)}>Reject</Button>
+                                    <Button type="button" className="rounded-md bg-[#b44214] text-white hover:bg-[#943611]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void reviewPayment(payment.id, true)}>
+                                      {reviewing === payment.id ? "Working…" : "Approve"}
+                                    </Button>
+                                  </div>
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
               )}
             </section>}
 
             {section !== "Payments" && (
-            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+            <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
                 <label htmlFor="admin-period">Reporting period</label>
-                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-md border-[#ded5c9] bg-[#fffdf8] text-[#292019] hover:bg-[#f3eee5] hover:text-[#292019]" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />Refresh</Button><select id="admin-period" className="rounded-md border border-[#ded5c9] bg-[#fffdf8] px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
+                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-md border-[#dfe2e5] bg-[#ffffff] text-[#292019] hover:bg-[#f3eee5] hover:text-[#292019]" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />Refresh</Button><select id="admin-period" className="rounded-md border border-[#dfe2e5] bg-[#ffffff] px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
                   <option value="7">7 days</option>
                   <option value="30">30 days</option>
                   <option value="90">90 days</option>
@@ -357,7 +375,7 @@ function AdminPage() {
                     </section>
 
                     <div className="grid gap-5 md:grid-cols-2">
-                      <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+                      <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
                         <h2 className="mb-3 text-base font-bold">Key actions</h2>
                         <ul className="space-y-2">
                           {stats.actions.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
@@ -375,7 +393,7 @@ function AdminPage() {
                         <p className="mt-3 text-xs text-[#6b594b]">Counts only; names, phone numbers, amounts, and descriptions are never sent to analytics.</p>
                       </section>
 
-                      <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+                      <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
                         <h2 className="mb-3 text-base font-bold">Most used pages</h2>
                         <ul className="space-y-2">
                           {stats.pages.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
@@ -390,7 +408,7 @@ function AdminPage() {
                     </div>
                   </div>
                 ) : (
-                  <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+                  <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
                     <h2 className="mb-3 text-base font-bold">Opens per day</h2>
                     <ul className="space-y-2">
                       {stats.days.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
@@ -406,7 +424,7 @@ function AdminPage() {
               </div>
             )}
             {section === "Users" && (
-            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+            <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
               <h2 className="mb-3 text-base font-bold">Users</h2>
               <ul className="space-y-3">
                 {stats.users.size === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
@@ -438,6 +456,10 @@ function AdminPage() {
   );
 }
 
+function formatRwf(amount: number) {
+  return `${amount.toLocaleString("en-RW")} RWF`;
+}
+
 function AdminNav<T extends string>({ label, options, selected, onSelect, sidebar = false }: {
   label: string;
   options: readonly T[];
@@ -464,7 +486,7 @@ function AdminNav<T extends string>({ label, options, selected, onSelect, sideba
 
 function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
   return (
-    <div className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-4 text-center">
+    <div className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-4 text-center">
       <p className="mx-auto mb-1 flex items-center justify-center gap-1 text-[11px] text-[#6b594b]">{icon}{label}</p>
       <p className="text-2xl font-bold tabular-nums">{value}</p>
     </div>
