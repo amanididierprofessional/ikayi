@@ -42,6 +42,8 @@ const PATH_LABELS: Record<string, string> = {
 };
 
 function AdminPage() {
+  const [section, setSection] = useState<"Payments" | "Analytics" | "Users">("Payments");
+  const [analyticsView, setAnalyticsView] = useState<"Overview" | "Daily opens">("Overview");
   const [tab, setTab] = useState<"pending" | "active">("pending");
   const [state, setState] = useState<State>({ status: "loading" });
   const [period, setPeriod] = useState<"7" | "30" | "90" | "365">("30");
@@ -192,22 +194,34 @@ function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f4ee] text-[#292019]">
-      <header className="flex items-center justify-between gap-4 border-b border-[#534238] bg-[#2c211a] px-5 py-5 text-[#fff8ee] sm:px-10">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src={logo} alt="" className="size-11 rounded-xl" />
-          <div>
-            <h1 className="text-xl font-bold">Ikayi Admin</h1>
-            <p className="text-xs text-[#d6c4b2]">
-              Payments and app analytics
-            </p>
+      <header className="relative isolate overflow-hidden bg-[#302219] text-[#fff8ee]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 right-0 -z-10 w-full bg-cover bg-center sm:w-3/5"
+          style={{
+            backgroundImage: "linear-gradient(90deg, #302219, rgba(48, 34, 25, 0.42)), url('https://images.unsplash.com/photo-1587463646075-888e8afef90e?auto=format&fit=crop&w=1200&q=75')",
+          }}
+        />
+        <div className="mx-auto flex min-h-36 max-w-6xl items-center justify-between gap-4 px-4 py-8 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <img src={logo} alt="" className="size-11 rounded-md" />
+            <h1 className="text-3xl font-bold tracking-tight">Ikayi Admin</h1>
           </div>
+          <Link to="/" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-[#a68d79] bg-[#34261e] px-4 text-sm font-semibold text-white hover:bg-[#483426]">
+            <ArrowLeft className="size-4" /> Back
+          </Link>
         </div>
-        <Button asChild variant="outline" className="h-9 rounded-md border-[#796457] bg-transparent text-[#fff8ee]">
-          <Link to="/"><ArrowLeft className="size-4" />Back</Link>
-        </Button>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-8 sm:px-8">
+      {state.status === "ready" && (
+        <div className="sticky top-0 z-10 border-b border-[#ded5c9] bg-[#fffdf8]/95 backdrop-blur-md">
+          <div className="mx-auto max-w-6xl px-4 py-2 sm:px-8">
+            <AdminNav label="Dashboard sections" options={["Payments", "Analytics", "Users"]} selected={section} onSelect={setSection} />
+          </div>
+        </div>
+      )}
+
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 sm:px-8">
         {state.status === "loading" && <p className="pt-10 text-center text-sm text-[#6b594b]">Loading…</p>}
         {state.status === "no_cloud" && <Notice>Cloud is not configured for this build.</Notice>}
         {(state.status === "signed_out" || state.status === "not_admin") && (
@@ -228,13 +242,13 @@ function AdminPage() {
 
         {state.status === "ready" && stats && (
           <>
-            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+            {section === "Payments" && <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-bold tracking-tight">Cloud backup payments</h2>
                   <p className="mt-1 text-sm text-[#6b594b]">Match each request against your MoMo records before approving it.</p>
                 </div>
-                <Button className="rounded-md bg-[#fffdf8] text-[#292019]" type="button" variant="outline" onClick={() => setRefreshTick((tick) => tick + 1)}>
+                <Button className="rounded-md border-[#ded5c9] bg-[#fffdf8] text-[#292019] hover:bg-[#f3eee5] hover:text-[#292019]" type="button" variant="outline" onClick={() => setRefreshTick((tick) => tick + 1)}>
                   <RefreshCw className="size-4" /> Refresh
                 </Button>
               </div>
@@ -323,56 +337,82 @@ function AdminPage() {
                   ))}
                 </ul>
               )}
-            </section>
+            </section>}
 
+            {section !== "Payments" && (
             <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
-              <label className="flex items-center justify-between gap-3 text-sm font-medium">
-                <span>Analytics period</span>
-                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-xl" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />Refresh</Button><select aria-label="Analytics period" className="rounded-xl border border-[#ded5c9] bg-[#fffdf8] px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
+                <label htmlFor="admin-period">Reporting period</label>
+                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-md border-[#ded5c9] bg-[#fffdf8] text-[#292019] hover:bg-[#f3eee5] hover:text-[#292019]" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />Refresh</Button><select id="admin-period" className="rounded-md border border-[#ded5c9] bg-[#fffdf8] px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
                   <option value="7">7 days</option>
                   <option value="30">30 days</option>
                   <option value="90">90 days</option>
                   <option value="365">1 year</option>
                 </select></div>
-              </label>
+              </div>
             </section>
-            <section className="grid grid-cols-3 gap-2">
-              <Stat icon={<Users className="size-4" />} label="Signed-up users" value={stats.totalUsers} />
-              <Stat icon={<Eye className="size-4" />} label="Active in period" value={stats.activeUsers} />
-              <Stat icon={<BarChart3 className="size-4" />} label="Page views" value={stats.totalViews} />
-            </section>
+            )}
+            {section === "Analytics" && (
+              <div className="space-y-5">
+                <AdminNav label="Analytics views" options={["Overview", "Daily opens"]} selected={analyticsView} onSelect={setAnalyticsView} />
+                {analyticsView === "Overview" ? (
+                  <div className="space-y-5">
+                    <section className="grid sm:grid-cols-3 gap-2">
+                      <Stat icon={<Users className="size-4" />} label="Signed-up users" value={stats.totalUsers} />
+                      <Stat icon={<Eye className="size-4" />} label="Active in period" value={stats.activeUsers} />
+                      <Stat icon={<BarChart3 className="size-4" />} label="Page views" value={stats.totalViews} />
+                    </section>
 
-            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
-              <h2 className="mb-3 text-base font-bold">Key actions</h2>
-              <ul className="space-y-2">
-                {stats.actions.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
-                {stats.actions.map(([action, count]) => {
-                  const labels: Record<string, string> = {
-                    customer_added: "Debtors added",
-                    supplier_added: "Creditors added",
-                    debt_added: "Debts recorded",
-                    payment_recorded: "Payments recorded",
-                    person_deleted: "People deleted",
-                  };
-                  return <li key={action} className="flex items-center justify-between gap-3 text-sm"><span>{labels[action] ?? action}</span><span className="font-semibold tabular-nums">{count}</span></li>;
-                })}
-              </ul>
-              <p className="mt-3 text-xs text-[#6b594b]">Counts only; names, phone numbers, amounts, and descriptions are never sent to analytics.</p>
-            </section>
+                    <div className="grid gap-5 md:grid-cols-2">
+                      <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+                        <h2 className="mb-3 text-base font-bold">Key actions</h2>
+                        <ul className="space-y-2">
+                          {stats.actions.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
+                          {stats.actions.map(([action, count]) => {
+                            const labels: Record<string, string> = {
+                              customer_added: "Debtors added",
+                              supplier_added: "Creditors added",
+                              debt_added: "Debts recorded",
+                              payment_recorded: "Payments recorded",
+                              person_deleted: "People deleted",
+                            };
+                            return <li key={action} className="flex items-center justify-between gap-3 text-sm"><span>{labels[action] ?? action}</span><span className="font-semibold tabular-nums">{count}</span></li>;
+                          })}
+                        </ul>
+                        <p className="mt-3 text-xs text-[#6b594b]">Counts only; names, phone numbers, amounts, and descriptions are never sent to analytics.</p>
+                      </section>
 
-            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
-              <h2 className="mb-3 text-base font-bold">Most used pages</h2>
-              <ul className="space-y-2">
-                {stats.pages.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
-                {stats.pages.map(([path, views]) => (
-                  <li key={path} className="flex items-center justify-between gap-3 text-sm">
-                    <span>{PATH_LABELS[path] ?? path}</span>
-                    <span className="font-semibold tabular-nums">{views}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
+                      <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+                        <h2 className="mb-3 text-base font-bold">Most used pages</h2>
+                        <ul className="space-y-2">
+                          {stats.pages.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
+                          {stats.pages.map(([path, views]) => (
+                            <li key={path} className="flex items-center justify-between gap-3 text-sm">
+                              <span>{PATH_LABELS[path] ?? path}</span>
+                              <span className="font-semibold tabular-nums">{views}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    </div>
+                  </div>
+                ) : (
+                  <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
+                    <h2 className="mb-3 text-base font-bold">Opens per day</h2>
+                    <ul className="space-y-2">
+                      {stats.days.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
+                      {stats.days.map(([day, opens]) => (
+                        <li key={day} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="tabular-nums">{day}</span>
+                          <span className="font-semibold tabular-nums">{opens}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            )}
+            {section === "Users" && (
             <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
               <h2 className="mb-3 text-base font-bold">Users</h2>
               <ul className="space-y-3">
@@ -396,23 +436,34 @@ function AdminPage() {
                   })}
               </ul>
             </section>
-
-            <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
-              <h2 className="mb-3 text-base font-bold">Opens per day</h2>
-              <ul className="space-y-2">
-                {stats.days.length === 0 && <li className="text-sm text-[#6b594b]">No data yet.</li>}
-                {stats.days.map(([day, opens]) => (
-                  <li key={day} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="tabular-nums">{day}</span>
-                    <span className="font-semibold tabular-nums">{opens}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            )}
           </>
         )}
       </main>
     </div>
+  );
+}
+
+function AdminNav<T extends string>({ label, options, selected, onSelect }: {
+  label: string;
+  options: readonly T[];
+  selected: T;
+  onSelect: (option: T) => void;
+}) {
+  return (
+    <nav aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={selected === option}
+          onClick={() => onSelect(option)}
+          className={`min-h-11 rounded-md px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b44214] motion-safe:transition-colors ${selected === option ? "bg-[#34261e] text-white" : "text-[#5d493b] hover:bg-[#f4e9dc]"}`}
+        >
+          {option}
+        </button>
+      ))}
+    </nav>
   );
 }
 
