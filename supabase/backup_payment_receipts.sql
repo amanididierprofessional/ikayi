@@ -19,7 +19,11 @@ declare
   receipt_digest bytea;
   reference text := upper(trim(coalesce(p_reference, '')));
 begin
-  if p_token is null or p_token !~ '^[a-f0-9]{64} not between 2 and 120
+  if p_token is null or p_token !~ '^[a-f0-9]{64}$' then
+    raise exception 'invalid_payment_details';
+  end if;
+  receipt_digest := extensions.digest(convert_to(p_token, 'UTF8'), 'sha256');
+  if length(name) not between 2 and 120
      or payer !~ '^(07|[+]2507)[0-9]{8}$' or contact !~ '^(07|[+]2507)[0-9]{8}$'
      or reference !~ '^[A-Z0-9-]{4,64}$'
      or coalesce(p_plan, '') not in ('monthly', 'yearly') then
@@ -48,36 +52,6 @@ end;
 $$;
 revoke all on function public.submit_backup_payment_with_receipt(text,text,text,text,text,text) from public, anon, authenticated;
 grant execute on function public.submit_backup_payment_with_receipt(text,text,text,text,text,text) to anon, authenticated;
-
- then
-    raise exception 'invalid_payment_details';
-  end if;
-  receipt_digest := extensions.digest(convert_to(p_token, 'UTF8'), 'sha256');
-  if length(name) not between 2 and 120
-     or payer !~ '^(07|[+]2507)[0-9]{8}$' or contact !~ '^(07|[+]2507)[0-9]{8}$'
-     or reference !~ '^[A-Z0-9-]{4,64}$'
-     or coalesce(p_plan, '') not in ('monthly', 'yearly') then
-    raise exception 'invalid_payment_details';
-  end if;
-  payer := '07' || right(payer, 8);
-  contact := '07' || right(contact, 8);
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(contact, 41129));
-  if exists (select 1 from public.backup_payment_requests
-    where transaction_reference = reference and payer_phone = payer and contact_phone = contact
-      and payer_name = name and plan = p_plan and status = 'pending') then
-    return;
-  end if;
-  if (select count(*) from public.backup_payment_requests
-      where contact_phone = contact and created_at >= now() - interval '1 hour') >= 5 then
-    raise exception 'too_many_requests';
-  end if;
-  insert into public.backup_payment_requests (payer_name, payer_phone, contact_phone, transaction_reference, plan)
-    values (name, payer, contact, reference, p_plan);
-end;
-$$;
-revoke all on function public.submit_backup_payment_with_receipt(text,text,text,text,text,text) from public, anon, authenticated;
-grant execute on function public.submit_backup_payment_with_receipt(text,text,text,text,text,text) to anon, authenticated;
-
 
 create or replace function public.review_backup_payment(p_payment_id uuid, p_approve boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
