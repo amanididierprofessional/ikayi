@@ -30,32 +30,18 @@ export async function getCloudBackupAccess(): Promise<CloudBackupAccess> {
 export async function submitCloudBackupPayment(input: {
   payerName: string;
   payerPhone: string;
+  contactPhone: string;
+  reference: string;
   plan: BackupPlan;
 }): Promise<{ ok: true } | { ok: false; reason: string }> {
   const client = await ensureSupabase();
   if (!client) return { ok: false, reason: "cloud_unavailable" };
-  const { data: session, error: sessionError } = await client.auth.getSession();
-  const userId = session.session?.user?.id;
-  if (sessionError || !userId) return { ok: false, reason: "sign_in_required" };
-
-  const { data: existing, error: existingError } = await client
-    .from("cloud_backup_payments")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("status", "pending")
-    .maybeSingle();
-  if (existingError) return { ok: false, reason: "payment_service_unavailable" };
-  if (existing) return { ok: false, reason: "already_pending" };
-
-  const { error } = await client.from("cloud_backup_payments").insert({
-    user_id: userId,
-    payer_name: input.payerName.trim(),
-    payer_phone: input.payerPhone.trim(),
-    plan: input.plan,
+  const { error } = await client.rpc("submit_backup_payment", {
+    p_payer_name: input.payerName,
+    p_payer_phone: input.payerPhone,
+    p_contact_phone: input.contactPhone,
+    p_reference: input.reference,
+    p_plan: input.plan,
   });
-  if (error) {
-    if (/duplicate|unique/i.test(error.message)) return { ok: false, reason: "already_pending" };
-    return { ok: false, reason: "submit_failed" };
-  }
-  return { ok: true };
+  return error ? { ok: false, reason: error.message } : { ok: true };
 }
