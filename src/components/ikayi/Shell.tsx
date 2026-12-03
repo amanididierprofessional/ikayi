@@ -22,12 +22,20 @@ export function Shell({ children }: { children: ReactNode }) {
   const navRef = useRef<HTMLElement | null>(null);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  const [indicatorMoving, setIndicatorMoving] = useState(false);
   const slide = useMemo(() => {
     if (activeIndex < 0 || previousIndex.current === activeIndex) return undefined;
     return activeIndex > previousIndex.current ? "forward" : "backward";
   }, [activeIndex]);
   useEffect(() => {
     previousIndex.current = activeIndex;
+  }, [activeIndex]);
+
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    setIndicatorMoving(true);
+    const timeout = window.setTimeout(() => setIndicatorMoving(false), 420);
+    return () => window.clearTimeout(timeout);
   }, [activeIndex]);
 
   useLayoutEffect(() => {
