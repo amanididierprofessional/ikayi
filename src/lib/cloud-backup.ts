@@ -33,15 +33,31 @@ export async function submitCloudBackupPayment(input: {
   contactPhone: string;
   reference: string;
   plan: BackupPlan;
+  token: string;
 }): Promise<{ ok: true } | { ok: false; reason: string }> {
   const client = await ensureSupabase();
   if (!client) return { ok: false, reason: "cloud_unavailable" };
-  const { error } = await client.rpc("submit_backup_payment", {
+  const { error } = await client.rpc("submit_backup_payment_with_receipt", {
     p_payer_name: input.payerName,
     p_payer_phone: input.payerPhone,
     p_contact_phone: input.contactPhone,
     p_reference: input.reference,
     p_plan: input.plan,
+    p_token: input.token,
   });
   return error ? { ok: false, reason: error.message } : { ok: true };
+}
+
+export type PaymentReceipt = {
+  status: "pending" | "verified" | "rejected" | "expired";
+  pin: string | null;
+  expires_at: string | null;
+};
+
+export async function getPaymentReceipt(token: string): Promise<PaymentReceipt | null> {
+  const client = await ensureSupabase();
+  if (!client) throw new Error("Cloud unavailable");
+  const { data, error } = await client.rpc("get_backup_payment_receipt", { p_token: token });
+  if (error) throw error;
+  return data;
 }

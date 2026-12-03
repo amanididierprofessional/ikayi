@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, Clock3, Cloud, Copy,
   LockKeyhole, ShieldCheck, Smartphone, Sparkles,
@@ -8,7 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { submitCloudBackupPayment, type BackupPlan } from "@/lib/cloud-backup";
+import { getPaymentReceipt, submitCloudBackupPayment, type BackupPlan, type PaymentReceipt } from "@/lib/cloud-backup";
 const logo = "/feather-app-icon-transparent-1024.png";
 
 export const Route = createFileRoute("/cloud-backup")({
@@ -23,19 +23,70 @@ export const Route = createFileRoute("/cloud-backup")({
 
 const merchantCode = (import.meta.env["VITE_MOMO_MERCHANT_CODE"] ?? "").trim();
 
+const receiptStorageKey = "ikayi.backupPaymentReceipt";
+
 function CloudBackupPage() {
   const navigate = useNavigate();
   const { lang } = useI18n();
   const rw = lang === "rw";
   const [plan, setPlan] = useState<BackupPlan>("monthly");
   const [busy, setBusy] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [receiptToken, setReceiptToken] = useState("");
+  const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
+  const [receiptError, setReceiptError] = useState(false);
+  const retryToken = useRef("");
+  const statusHeading = useRef<HTMLHeadingElement>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) void navigate({ to: "/", replace: true });
   }, [navigate]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(receiptStorageKey);
+      if (saved && /^[a-f0-9]{64}$/.test(saved)) setReceiptToken(saved);
+    } catch {
+      // The current tab can still show the receipt when storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!receiptToken) return;
+    let cancelled = false;
+
+    async function refreshReceipt() {
+      try {
+        const result = await getPaymentReceipt(receiptToken);
+        if (!cancelled) {
+          setReceipt(result);
+          setReceiptError(!result);
+        }
+      } catch {
+        if (!cancelled) setReceiptError(true);
+      }
+    }
+
+    void refreshReceipt();
+    const timer = window.setInterval(() => void refreshReceipt(), 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [receiptToken]);
+
+  function dismissReceipt() {
+    try {
+      window.localStorage.removeItem(receiptStorageKey);
+    } catch {
+      // The receipt can still be dismissed in this tab.
+    }
+    retryToken.current = "";
+    setReceiptToken("");
+    setReceipt(null);
+    setReceiptError(false);
+  }
 
   async function copyNumber() {
     try {
@@ -54,16 +105,33 @@ function CloudBackupPage() {
     setBusy(true);
     setError("");
     try {
+      const token = retryToken.current || Array.from(
+        window.crypto.getRandomValues(new Uint8Array(32)),
+        (byte) => byte.toString(16).padStart(2, "0"),
+      ).join("");
+      retryToken.current = token;
       const result = await submitCloudBackupPayment({
         payerName: String(fields.get("payerName") ?? ""),
         payerPhone,
         contactPhone: String(fields.get("contactPhone") ?? "").trim() || payerPhone,
         reference: String(fields.get("reference") ?? ""),
         plan,
+        token,
       });
-      if (result.ok) setSubmitted(true);
+      if (result.ok) {
+        try {
+          window.localStorage.setItem(receiptStorageKey, token);
+        } catch {
+          // Keep the receipt available in this tab.
+        }
+        setReceipt({ status: "pending", pin: null, expires_at: null });
+        setReceiptToken(token);
+        requestAnimationFrame(() => statusHeading.current?.focus());
+      }
       else if (result.reason === "invalid_payment_details") {
         setError(rw ? "Reba amazina, nimero za telefone na kode y'ubwishyu wanditse." : "Check the payer name, phone numbers, and MoMo transaction reference.");
+      } else if (result.reason === "payment_already_pending") {
+        setError(rw ? "Ubu busabe buracyategereje kwemezwa." : "This payment already has a pending request.");
       } else if (result.reason === "too_many_requests") {
         setError(rw ? "Wohereje ubusabe bwinshi. Ongera ugerageze nyuma." : "Too many requests. Please try again later.");
       } else {
@@ -197,13 +265,34 @@ function CloudBackupPage() {
             </div>
 
             <div className="mt-6">
-              {submitted ? (
-                <div role="status" className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5">
-                  <Clock3 className="mb-3 size-7 text-amber-600 dark:text-amber-300" />
-                  <h4 className="font-bold">{rw ? "Ubusabe bwoherejwe" : "Payment submitted for review"}</h4>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {rw ? "Amawi izakoherereza PIN imaze kwemeza ubwishyu bwawe." : "Amawi will send your PIN once your payment is verified."}
-                  </p>
+              {receiptToken ? (
+                <div className="rounded-xl border border-border bg-secondary p-5">
+                  <div role="status" aria-live="polite">
+                    <Clock3 aria-hidden="true" className="mb-3 size-6 text-[#B75B1D] dark:text-[#F2A66F]" />
+                    <h4 ref={statusHeading} tabIndex={-1} className="text-lg font-bold">
+                      {receiptError ? (rw ? "Ntitwashoboye kureba ubusabe" : "Could not check payment status")
+                        : receipt?.status === "verified" ? (rw ? "Ubwishyu bwemejwe" : "Payment approved")
+                        : receipt?.status === "rejected" ? (rw ? "Ubwishyu ntibwemejwe" : "Payment was not approved")
+                        : receipt?.status === "expired" ? (rw ? "Gahunda yararangiye" : "Plan expired")
+                        : receipt ? (rw ? "Biracyategereje kwemezwa" : "Pending approval")
+                        : (rw ? "Turareba ubusabe bwawe…" : "Checking your payment…")}
+                    </h4>
+                    {receiptError ? (
+                      <p className="mt-2 text-sm">{rw ? "Turongera kugerageza mu kanya." : "We’ll retry automatically in a moment."}</p>
+                    ) : receipt?.status === "verified" && receipt.pin ? (
+                      <>
+                        <p className="mt-3 text-sm">{rw ? "PIN yawe y’imibare 5" : "Your five-digit backup PIN"}</p>
+                        <p className="font-mono text-3xl font-bold tracking-widest">{receipt.pin}</p>
+                        {receipt.expires_at && <p className="mt-2 text-sm">{rw ? "Irangira" : "Expires"} {new Date(receipt.expires_at).toLocaleString(rw ? "rw-RW" : "en-RW", { timeZone: "Africa/Kigali" })}</p>}
+                        <p className="mt-2 text-sm">{rw ? "Bika PIN yawe ahantu hizewe." : "Keep your PIN somewhere safe."}</p>
+                      </>
+                    ) : receipt?.status === "pending" ? (
+                      <p className="mt-2 text-sm">{rw ? "Amawi iragenzura ubwishyu bwawe. PIN izagaragara hano ubwishyu nibwemezwa. Ushobora kugaruka kuri iyi paji ukoresheje iyi browser." : "Amawi is checking your payment. Your PIN will appear here after approval. You can return to this page in the same browser."}</p>
+                    ) : null}
+                  </div>
+                  {(receipt?.status === "rejected" || receipt?.status === "expired") && !receiptError && (
+                    <Button type="button" variant="outline" className="mt-4" onClick={dismissReceipt}>{rw ? "Tangira ubundi busabe" : "Start a new request"}</Button>
+                  )}
                 </div>
               ) : merchantCode ? (
                 <form className="space-y-4" onSubmit={submit}>
@@ -220,7 +309,7 @@ function CloudBackupPage() {
                     <Input required name="reference" minLength={4} maxLength={64} autoComplete="off" className="h-12 rounded-xl text-sm" />
                   </label>
                   <label className="block space-y-2 text-sm font-semibold">
-                    {rw ? "Nimero yo kwakiriraho PIN niba itandukanye n'iyo wishyuriye" : "Phone to receive the PIN if different from the payer"}
+                    {rw ? "Nimero twaguhamagaraho niba itandukanye n'iyo wishyuriye" : "Contact phone, if different from the payer"}
                     <Input name="contactPhone" type="tel" maxLength={24} placeholder="07X XXX XXXX" className="h-12 rounded-xl text-sm" />
                   </label>
                   <div className="rounded-xl bg-secondary px-4 py-3">
@@ -246,7 +335,7 @@ function CloudBackupPage() {
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2F7B5A] dark:text-emerald-300">{rw ? "Intambwe ya nyuma" : "Final step"}</p>
                 <h3 className="mt-1 text-xl font-bold">{rw ? "Tegereza kwemezwa, hanyuma uhuze telefone" : "Get verified, then link your phone"}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{rw ? "Amawi igenzura ubwishyu, ikakoherereza PIN y’imibare 5." : "Amawi checks your payment and sends you a five-digit backup PIN."}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{rw ? "Amawi igenzura ubwishyu. PIN y’imibare 5 izagaragara kuri iyi paji." : "After Amawi verifies your payment, your five-digit backup PIN appears on this page."}</p>
               </div>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
