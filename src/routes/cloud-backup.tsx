@@ -33,6 +33,7 @@ function CloudBackupPage() {
   const rw = lang === "rw";
   const [plan, setPlan] = useState<BackupPlan>("monthly");
   const [busy, setBusy] = useState(false);
+  const [contactPhoneInvalid, setContactPhoneInvalid] = useState(false);
   const [receiptToken, setReceiptToken] = useState("");
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [receiptError, setReceiptError] = useState(false);
@@ -106,8 +107,15 @@ function CloudBackupPage() {
     if (busy) return;
     const fields = new FormData(event.currentTarget);
     const payerPhone = String(fields.get("payerPhone") ?? "");
-    setBusy(true);
+    const contactPhone = String(fields.get("contactPhone") ?? "").trim();
     setError("");
+    const invalidContact = contactPhone !== "" && !/^07[0-9]{8}$/.test(contactPhone);
+    setContactPhoneInvalid(invalidContact);
+    if (invalidContact) {
+      event.currentTarget.querySelector<HTMLInputElement>('[name="contactPhone"]')?.focus();
+      return;
+    }
+    setBusy(true);
     try {
       const token = retryToken.current || Array.from(
         window.crypto.getRandomValues(new Uint8Array(32)),
@@ -118,7 +126,7 @@ function CloudBackupPage() {
       const result = await submitCloudBackupPayment({
         payerName: String(fields.get("payerName") ?? ""),
         payerPhone,
-        contactPhone: String(fields.get("contactPhone") ?? "").trim() || payerPhone,
+        contactPhone: contactPhone || payerPhone,
         reference: requestReference.current,
         plan,
         token,
@@ -305,7 +313,21 @@ function CloudBackupPage() {
                   </label>
                   <label className="block space-y-2 text-sm font-semibold">
                     {rw ? "Nimero twaguhamagaraho niba itandukanye n'iyo wishyuriye" : "Contact phone, if different from the payer"}
-                    <Input name="contactPhone" type="tel" maxLength={24} placeholder="07X XXX XXXX" className="h-12 rounded-xl text-sm" />
+                    <Input
+                      name="contactPhone"
+                      type="tel"
+                      inputMode="numeric"
+                      placeholder="07XXXXXXXX"
+                      className="h-12 rounded-xl text-sm"
+                      aria-invalid={contactPhoneInvalid}
+                      aria-describedby={contactPhoneInvalid ? "contact-phone-error" : undefined}
+                      onChange={() => setContactPhoneInvalid(false)}
+                    />
+                    {contactPhoneInvalid && (
+                      <span id="contact-phone-error" role="alert" className="block text-sm text-destructive">
+                        {rw ? "Andika nimero y’imibare 10 itangira na 07, cyangwa uyireke ubusa." : "Enter 10 digits starting with 07, or leave this field blank."}
+                      </span>
+                    )}
                   </label>
                   <div className="rounded-xl bg-secondary px-4 py-3">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{rw ? "Gahunda wahisemo" : "Selected plan"}</p>
