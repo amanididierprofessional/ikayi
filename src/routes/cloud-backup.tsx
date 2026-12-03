@@ -37,6 +37,7 @@ function CloudBackupPage() {
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [receiptError, setReceiptError] = useState(false);
   const retryToken = useRef("");
+  const requestReference = useRef("");
   const statusHeading = useRef<HTMLHeadingElement>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -85,6 +86,7 @@ function CloudBackupPage() {
       // The receipt can still be dismissed in this tab.
     }
     retryToken.current = "";
+    requestReference.current = "";
     setReceiptToken("");
     setReceipt(null);
     setReceiptError(false);
@@ -112,11 +114,12 @@ function CloudBackupPage() {
         (byte) => byte.toString(16).padStart(2, "0"),
       ).join("");
       retryToken.current = token;
+      requestReference.current ||= `REQ-${window.crypto.randomUUID().toUpperCase()}`;
       const result = await submitCloudBackupPayment({
         payerName: String(fields.get("payerName") ?? ""),
         payerPhone,
         contactPhone: String(fields.get("contactPhone") ?? "").trim() || payerPhone,
-        reference: String(fields.get("reference") ?? ""),
+        reference: requestReference.current,
         plan,
         token,
       });
@@ -131,7 +134,7 @@ function CloudBackupPage() {
         requestAnimationFrame(() => statusHeading.current?.focus());
       }
       else if (result.reason === "invalid_payment_details") {
-        setError(rw ? "Reba amazina, nimero za telefone na kode y'ubwishyu wanditse." : "Check the payer name, phone numbers, and MoMo transaction reference.");
+        setError(rw ? "Reba amazina na nimero za telefone wanditse." : "Check the payer name and phone numbers.");
       } else if (result.reason === "payment_already_pending") {
         setError(rw ? "Ubu busabe buracyategereje kwemezwa." : "This payment already has a pending request.");
       } else if (result.reason === "too_many_requests") {
@@ -299,10 +302,6 @@ function CloudBackupPage() {
                   <label className="block space-y-2 text-sm font-semibold">
                     {rw ? "Nimero wakoresheje wishyura" : "Phone number used to pay"}
                     <Input required minLength={9} maxLength={24} type="tel" inputMode="tel" name="payerPhone" autoComplete="tel" placeholder="07X XXX XXXX" className="h-12 rounded-xl text-sm" />
-                  </label>
-                  <label className="block space-y-2 text-sm font-semibold">
-                    {rw ? "Kode y'ubwishyu iri kuri SMS ya MoMo" : "Transaction reference from your MoMo SMS"}
-                    <Input required name="reference" minLength={4} maxLength={64} autoComplete="off" className="h-12 rounded-xl text-sm" />
                   </label>
                   <label className="block space-y-2 text-sm font-semibold">
                     {rw ? "Nimero twaguhamagaraho niba itandukanye n'iyo wishyuriye" : "Contact phone, if different from the payer"}
