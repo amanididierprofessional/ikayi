@@ -25,6 +25,8 @@ const merchantCode = (import.meta.env["VITE_MOMO_MERCHANT_CODE"] ?? "").trim();
 
 const receiptStorageKey = "ikayi.backupPaymentReceipt";
 
+const testMode = merchantCode === "TEST-ONLY";
+
 function CloudBackupPage() {
   const navigate = useNavigate();
   const { lang } = useI18n();
@@ -230,23 +232,23 @@ function CloudBackupPage() {
               <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-sm font-extrabold text-[#F2A66F]">02</span>
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F2A66F]">{rw ? "Intambwe ya kabiri" : "Step two"}</p>
-                <h3 className="mt-1 text-xl font-bold">{rw ? "Ohereza amafaranga kuri Mobile Money" : "Send your Mobile Money payment"}</h3>
-                <p className="mt-1 text-sm leading-5 text-white/65">{rw ? "Ohereza amafaranga angana n'igiciro wahisemo kuri kode y'umucuruzi iri hano." : "Send the exact amount for your selected plan to the merchant code below."}</p>
+                <h3 className="mt-1 text-xl font-bold">{testMode ? (rw ? "Igerageza ry’ubwishyu" : "Payment test") : (rw ? "Ohereza amafaranga kuri Mobile Money" : "Send your Mobile Money payment")}</h3>
+                <p className="mt-1 text-sm leading-5 text-white/65">{testMode ? (rw ? "Ntukohereze amafaranga. Komeza wuzuze ifishi y’igerageza." : "Do not send money. Continue to the test form.") : rw ? "Ohereza amafaranga angana n'igiciro wahisemo kuri kode y'umucuruzi iri hano." : "Send the exact amount for your selected plan to the merchant code below."}</p>
               </div>
             </div>
             {merchantCode ? (<>
             <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">{rw ? "Kode yo kwishyuraho" : "MoMo merchant code"}</p>
-                <p className="mt-2 text-3xl font-extrabold tracking-[0.08em] text-white">{merchantCode}</p>
+                <p className="mt-2 text-3xl font-extrabold tracking-[0.08em] text-white">{testMode ? "****** ** **" : merchantCode}</p>
                 <p className="mt-1 text-xs text-white/55">Mobile Money · Rwanda</p>
-                <p className="mt-3 text-sm font-semibold text-[#F2A66F]">{plan === "monthly" ? "500 RWF" : "5,000 RWF"} <span className="font-normal text-white/60">{rw ? "ugomba kohereza" : "to send"}</span></p>
+                {!testMode && <p className="mt-3 text-sm font-semibold text-[#F2A66F]">{plan === "monthly" ? "500 RWF" : "5,000 RWF"} <span className="font-normal text-white/60">{rw ? "ugomba kohereza" : "to send"}</span></p>}
               </div>
-              <Button type="button" variant="outline" className="h-11 shrink-0 rounded-full border-white/20 bg-white text-[#29231F] hover:bg-[#F7EDE5]" onClick={() => void copyNumber()}>
+              {!testMode && <Button type="button" variant="outline" className="h-11 shrink-0 rounded-full border-white/20 bg-white text-[#29231F] hover:bg-[#F7EDE5]" onClick={() => void copyNumber()}>
                 <Copy className="size-4" /> {copied ? (rw ? "Byakoporowe" : "Copied") : (rw ? "Koporora kode" : "Copy merchant code")}
-              </Button>
+              </Button>}
             </div>
-            <p className="mt-4 text-xs leading-5 text-white/55">{rw ? "Umaze kwishyura, subira ku rubuga ukomeze intambwe ya gatatu." : "After completing the transfer on your phone, return here and continue to step three."}</p>
+            {!testMode && <p className="mt-4 text-xs leading-5 text-white/55">{rw ? "Umaze kwishyura, subira ku rubuga ukomeze intambwe ya gatatu." : "After completing the transfer on your phone, return here and continue to step three."}</p>}
             </>) : (
               <p className="mt-4 text-sm text-white/80">
                 {rw ? "Kwishyura ntibirafungurwa. Tegereza kode y'umucuruzi." : "Payments are closed until Amawi publishes its merchant code."}
@@ -317,7 +319,7 @@ function CloudBackupPage() {
                     <p className="mt-1 font-bold">{plan === "monthly" ? (rw ? "500 RWF · Buri kwezi" : "500 RWF · Monthly") : (rw ? "5.000 RWF · Buri mwaka" : "5,000 RWF · Yearly")}</p>
                   </div>
                   <Button type="submit" disabled={busy} className="h-12 w-full rounded-full bg-[#D46B26] text-sm font-bold text-white hover:bg-[#BF5C1F]">
-                    {busy ? (rw ? "Birimo koherezwa…" : "Submitting…") : (rw ? "Nishyuye — emeza ubwishyu" : "I've paid — submit for verification")}
+                    {busy ? (rw ? "Birimo koherezwa…" : "Submitting…") : testMode ? (rw ? "Ohereza ubusabe bw’igerageza" : "Submit test request") : (rw ? "Nishyuye — emeza ubwishyu" : "I've paid — submit for verification")}
                     {!busy && <ArrowRight className="size-4" />}
                   </Button>
                   <p className="text-center text-xs leading-5 text-muted-foreground">{rw ? "Cloud ntizafungurwa kugeza tumaze kugenzura ko twakiriye amafaranga." : "Cloud Backup is activated only after a team member manually verifies the payment."}</p>
