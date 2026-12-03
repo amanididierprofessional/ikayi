@@ -328,7 +328,7 @@ function AdminPage() {
             <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
               <label className="flex items-center justify-between gap-3 text-sm font-medium">
                 <span>Analytics period</span>
-                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-xl" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />Refresh</Button><select aria-label=Analytics period className="rounded-xl border border-[#ded5c9] bg-[#fffdf8] px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
+                <div className="flex items-center gap-2"><Button type="button" variant="outline" className="rounded-xl" onClick={() => setRefreshTick((tick) => tick + 1)}><RefreshCw className="mr-1 size-4" />Refresh</Button><select aria-label="Analytics period" className="rounded-xl border border-[#ded5c9] bg-[#fffdf8] px-3 py-2" value={period} onChange={(e) => setPeriod(e.target.value as "7" | "30" | "90" | "365")}>
                   <option value="7">7 days</option>
                   <option value="30">30 days</option>
                   <option value="90">90 days</option>
@@ -337,9 +337,9 @@ function AdminPage() {
               </label>
             </section>
             <section className="grid grid-cols-3 gap-2">
-              <Stat icon={<Users className="size-4" />} label=Signed-up users value={stats.totalUsers} />
-              <Stat icon={<Eye className="size-4" />} label=Active in period value={stats.activeUsers} />
-              <Stat icon={<BarChart3 className="size-4" />} label=Page views value={stats.totalViews} />
+              <Stat icon={<Users className="size-4" />} label="Signed-up users" value={stats.totalUsers} />
+              <Stat icon={<Eye className="size-4" />} label="Active in period" value={stats.activeUsers} />
+              <Stat icon={<BarChart3 className="size-4" />} label="Page views" value={stats.totalViews} />
             </section>
 
             <section className="rounded-md border border-[#ded5c9] bg-[#fffdf8] p-5">
