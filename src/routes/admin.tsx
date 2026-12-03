@@ -244,7 +244,7 @@ function AdminPage() {
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-bold tracking-tight">Cloud backup payments</h2>
-                  <p className="mt-1 text-sm text-[#6b594b]">Match each request against your MoMo records before approving it.</p>
+                  <p className="mt-1 text-sm text-[#6b594b]">Match the payer name, phone, and amount against your MoMo records. Check that the transfer has not already been used.</p>
                 </div>
                 <Button className="rounded-md border-[#dfe2e5] bg-[#ffffff] text-[#292019] hover:bg-[#f3eee5] hover:text-[#292019]" type="button" variant="outline" onClick={() => setRefreshTick((tick) => tick + 1)}>
                   <RefreshCw className="size-4" /> Refresh
@@ -313,8 +313,8 @@ function AdminPage() {
                         <thead className="bg-[#f1f2f3] text-xs text-[#363d43]">
                           <tr>
                             {(tab === "active"
-                              ? ["MoMo reference", "Payer", "Plan", "Amount", "PIN contact", "Expires (Kigali)"]
-                              : ["MoMo reference", "Payer", "Plan", "Amount", "PIN contact", "Submitted (Kigali)", "Actions"]
+                              ? ["Reference", "Payer", "Plan", "Amount", "PIN contact", "Expires (Kigali)"]
+                              : ["Reference", "Payer", "Plan", "Amount", "PIN contact", "Submitted (Kigali)", "Actions"]
                             ).map((label) => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3">{label}</th>)}
                           </tr>
                         </thead>
