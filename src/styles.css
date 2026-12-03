@@ -215,6 +215,8 @@
   transform: translateY(-50%) scaleX(1);
   transform-origin: center;
   transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bottom-nav-indicator.is-moving {
   animation: bottom-nav-indicator-settle 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes bottom-nav-indicator-settle {
