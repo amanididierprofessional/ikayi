@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BarChart3, Eye, Users, RefreshCw } from "lucide-react";
+import { ArrowLeft, BarChart3, Eye, Users, RefreshCw, ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ensureSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -359,20 +359,52 @@ function AdminPage() {
                     <p className="rounded-md border border-[#dfe2e5] bg-[#f4f5f6] p-5 text-sm text-[#555d64]">
                       {tab === "active" ? "No current plans." : "No pending payment requests."}
                     </p>
+                  ) : tab === "active" ? (
+                    <ul className="divide-y divide-[#dfe2e5] rounded-md border border-[#dfe2e5]">
+                      {state.activePlans.map((payment) => {
+                        const expiry = new Date(payment.expires_at);
+                        return (
+                          <li key={payment.id}>
+                            <details className="group">
+                              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-4 py-3 hover:bg-[#f8f9fa] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#b44214] [&::-webkit-details-marker]:hidden">
+                                <span className="min-w-0">
+                                  <span className="block break-words font-semibold">{payment.payer_name}</span>
+                                  <span className="block text-sm text-[#555d64]">
+                                    {payment.plan === "monthly" ? "One month" : "One year"} · Expires{" "}
+                                    <time dateTime={payment.expires_at}>{expiry.toLocaleDateString("en-RW", { dateStyle: "medium", timeZone: "Africa/Kigali" })}</time>
+                                  </span>
+                                </span>
+                                <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
+                              </summary>
+                              <div className="border-t border-[#dfe2e5] bg-[#f8f9fa] px-4 py-4">
+                                <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+                                  <div><dt className="font-semibold">MoMo payer phone</dt><dd>{payment.payer_phone ?? "Unavailable"}</dd></div>
+                                  <div><dt className="font-semibold">PIN contact</dt><dd>{payment.contact_phone}</dd></div>
+                                  <div><dt className="font-semibold">Amount</dt><dd>{formatRwf(payment.amount_rwf)}</dd></div>
+                                  <div><dt className="font-semibold">Expires (Kigali)</dt><dd>{expiry.toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</dd></div>
+                                  <div className="min-w-0 sm:col-span-2"><dt className="font-semibold">Reference</dt><dd className="break-all font-mono text-xs">{payment.transaction_reference}</dd></div>
+                                </dl>
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                  <Button type="button" variant="outline" className="rounded-md bg-white text-[#292019]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void managePayment(payment, "end_access")}>End access</Button>
+                                  <Button type="button" variant="outline" className="rounded-md bg-white text-[#9b241c]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void managePayment(payment, "delete_payment")}>Delete payment</Button>
+                                </div>
+                              </div>
+                            </details>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   ) : (
                     <div className="overflow-x-auto rounded-md border border-[#dfe2e5]">
                       <table className="w-full min-w-[46rem] text-left text-sm">
-                        <caption className="sr-only">{tab === "active" ? "Current backup plans" : "Pending payment requests"}</caption>
+                        <caption className="sr-only">Pending payment requests</caption>
                         <thead className="bg-[#f1f2f3] text-xs text-[#363d43]">
                           <tr>
-                            {(tab === "active"
-                              ? ["Reference", "Payer", "Plan", "Amount", "PIN contact", "Expires (Kigali)", "Actions"]
-                              : ["Reference", "Payer", "Plan", "Amount", "PIN contact", "Submitted (Kigali)", "Actions"]
-                            ).map((label) => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3">{label}</th>)}
+                            {["Reference", "Payer", "Plan", "Amount", "PIN contact", "Submitted (Kigali)", "Actions"].map((label) => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3">{label}</th>)}
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#dfe2e5]">
-                          {payments.map((payment) => (
+                          {state.paymentRequests.map((payment) => (
                             <tr key={payment.id} className="hover:bg-[#f8f9fa]">
                               <td className="break-all px-4 py-3 font-mono text-xs">{payment.transaction_reference}</td>
                               <th scope="row" className="px-4 py-3 font-semibold">
@@ -382,15 +414,7 @@ function AdminPage() {
                               <td className="px-4 py-3">{payment.plan === "monthly" ? "Monthly" : "Yearly"}</td>
                               <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">{formatRwf(payment.amount_rwf)}</td>
                               <td className="whitespace-nowrap px-4 py-3">{payment.contact_phone}</td>
-                              <td className="whitespace-nowrap px-4 py-3">{new Date("expires_at" in payment ? payment.expires_at : payment.created_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</td>
-                              {"expires_at" in payment && (
-                                <td className="px-4 py-3">
-                                  <div className="flex gap-2">
-                                    <Button type="button" variant="outline" className="rounded-md bg-white text-[#292019]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void managePayment(payment, "end_access")}>End access</Button>
-                                    <Button type="button" variant="outline" className="rounded-md bg-white text-[#9b241c]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void managePayment(payment, "delete_payment")}>Delete payment</Button>
-                                  </div>
-                                </td>
-                              )}
+                              <td className="whitespace-nowrap px-4 py-3">{new Date(payment.created_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</td>
                               {"created_at" in payment && (
                                 <td className="px-4 py-3">
                                   <div className="flex gap-2">
