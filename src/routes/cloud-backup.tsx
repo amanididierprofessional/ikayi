@@ -35,6 +35,10 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
   const [busy, setBusy] = useState(false);
   const [contactPhoneInvalid, setContactPhoneInvalid] = useState(false);
   const [receiptToken, setReceiptToken] = useState("");
+  const [claimToken, setClaimToken] = useState("");
+  const [claimedPin, setClaimedPin] = useState<{ pin: string; expires_at: string } | null>(null);
+  const [claimError, setClaimError] = useState(false);
+  const [claiming, setClaiming] = useState(false);
   const [recovering, setRecovering] = useState(startWithRecovery);
   const [receiptLoaded, setReceiptLoaded] = useState(false);
   const [startingNewPlan, setStartingNewPlan] = useState(false);
@@ -97,6 +101,31 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
     setReceiptToken("");
     setReceipt(null);
     setReceiptError(false);
+  }
+
+  useEffect(() => {
+    if (embedded) return;
+    const token = new URLSearchParams(window.location.hash.slice(1)).get("recover");
+    if (token && /^[a-f0-9]{64}$/.test(token)) setClaimToken(token);
+  }, [embedded]);
+
+  async function claimPin() {
+    if (!claimToken || claiming || claimedPin) return;
+    setClaiming(true);
+    setClaimError(false);
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { data, error } = await client.rpc("claim_backup_pin_resend", { p_token: claimToken });
+      if (error || !data || !/^\d{5}$/.test(data.pin) || typeof data.expires_at !== "string") throw new Error("Link unavailable");
+      setClaimedPin(data);
+      setClaimToken("");
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    } catch {
+      setClaimError(true);
+    } finally {
+      setClaiming(false);
+    }
   }
 
   async function copyNumber() {
@@ -162,6 +191,30 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
     } finally {
       setBusy(false);
     }
+  }
+
+  if (claimToken || claimedPin) {
+    return (
+      <main className="min-h-dvh bg-[#faf8f4] px-4 py-8 text-[#241b15]">
+        <section className="mx-auto max-w-md rounded-sm border border-[#ded4ca] bg-white p-5">
+          <h1 className="text-xl font-bold">{rw ? "PIN ya Cloud Backup" : "Cloud Backup PIN"}</h1>
+          {claimedPin ? (
+            <>
+              <p className="mt-4 text-3xl font-bold tracking-widest">{claimedPin.pin}</p>
+              <p className="mt-2 text-sm">{rw ? "Irangira" : "Expires"} {new Date(claimedPin.expires_at).toLocaleString(rw ? "rw-RW" : "en-RW", { timeZone: "Africa/Kigali" })}</p>
+              <p className="mt-2 text-sm">{rw ? "Bika PIN yawe ahantu hizewe." : "Keep your PIN somewhere safe."}</p>
+            </>
+          ) : (
+            <>
+              <Button type="button" disabled={claiming} className="mt-4 min-h-11 rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]" onClick={() => void claimPin()}>
+                {claiming ? (rw ? "Tegereza…" : "Loading…") : (rw ? "Reba PIN yawe" : "Show your PIN")}
+              </Button>
+              {claimError && <p role="alert" className="mt-3 text-sm text-[#a12720]">{rw ? "Iyi link ntishoboye gufungura PIN. Ongera ugerageze cyangwa usabe indi." : "This link couldn’t open your PIN. Try again or request a new link."}</p>}
+            </>
+          )}
+        </section>
+      </main>
+    );
   }
 
   return (
