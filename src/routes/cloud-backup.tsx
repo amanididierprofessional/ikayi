@@ -355,7 +355,12 @@ function BrowserPinRecovery({ rw }: { rw: boolean }) {
         const client = await ensureSupabase();
         if (!client) return;
         const { data, error } = await client.rpc("get_browser_backup_pin", { p_token: token });
-        if (!cancelled && !error) setPin(typeof data === "string" && /^\d{5}$/.test(data) ? data : "");
+        if (cancelled || error) return;
+        if (typeof data === "string" && /^\d{5}$/.test(data)) {
+          setPin(data);
+        } else if (data !== "pending") {
+          setFailed(true);
+        }
       } catch {
         // Try again on the next status check.
       }
@@ -379,12 +384,12 @@ function BrowserPinRecovery({ rw }: { rw: boolean }) {
     try {
       const client = await ensureSupabase();
       if (!client) throw new Error("Cloud unavailable");
-      const { error } = await client.rpc("request_browser_backup_pin", {
+      const { data, error } = await client.rpc("queue_browser_backup_pin", {
         p_name: String(form.get("name") ?? "").trim(),
         p_phone: String(form.get("phone") ?? "").trim(),
         p_token: nextToken,
       });
-      if (error) throw error;
+      if (error || data !== true) throw new Error("Request not queued");
       try {
         window.localStorage.setItem(browserRecoveryKey, nextToken);
       } catch {
@@ -405,11 +410,12 @@ function BrowserPinRecovery({ rw }: { rw: boolean }) {
           <p>{rw ? "PIN yawe y’imibare 5" : "Your five-digit backup PIN"}</p>
           <p className="font-mono text-3xl font-bold tracking-widest">{pin}</p>
         </>
+      ) : failed ? (
+        <p role="alert">{rw ? "Ubu busabe ntibukiboneka. Subira ku ifishi wongere ugerageze." : "This request is no longer available. Go back to the form and try again."}</p>
       ) : (
         <>
           <p>{rw ? "Ubusabe bwawe burategereje kwemezwa." : "Your request is awaiting confirmation."}</p>
-          <p>{rw ? "Amawi nikuvugisha kuri nimero wandikishije, ubahe iyi kode." : "When Amawi contacts you on the number saved with your payment, give them this verification code."}</p>
-          <p className="font-mono text-xl font-bold tracking-widest">{token.slice(0, 8).toUpperCase()}</p>
+          <p>{rw ? "PIN yawe izagaragara hano Amawi niyemeza ubusabe." : "Your PIN will appear here after Amawi confirms your request."}</p>
         </>
       )}
       <Button type="button" variant="outline" onClick={() => {
@@ -419,6 +425,7 @@ function BrowserPinRecovery({ rw }: { rw: boolean }) {
           // The current panel can still return to the form.
         }
         setPin("");
+        setFailed(false);
         setToken("");
       }}>
         {rw ? "Subira ku ifishi" : "Back to the form"}
@@ -439,7 +446,7 @@ function BrowserPinRecovery({ rw }: { rw: boolean }) {
       <Button type="submit" disabled={busy} className="min-h-11 rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]">
         {busy ? (rw ? "Tegereza…" : "Submitting…") : (rw ? "Saba kongera kubona PIN" : "Request PIN resend")}
       </Button>
-      {failed && <p role="alert">{rw ? "Ubusabe ntibwoherejwe. Ongera ugerageze." : "Could not submit the request. Try again."}</p>}
+      {failed && <p role="alert">{rw ? "Ubusabe ntibwoherejwe. Ongera ugerageze." : "Could not queue the request. Check your payment details or contact Amawi."}</p>}
     </form>
   );
 }
