@@ -54,16 +54,16 @@ $$;
 create or replace function public.claim_backup_pin_resend(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  token_digest bytea;
+  claim_digest bytea;
   request_id uuid;
   encrypted bytea;
   expiry timestamptz;
   pepper bytea;
 begin
   if p_token is null or p_token !~ '^[a-f0-9]{64}$' then return null; end if;
-  token_digest := extensions.digest(convert_to(p_token, 'UTF8'), 'sha256');
+  claim_digest := extensions.digest(convert_to(p_token, 'UTF8'), 'sha256');
   select r.payment_id into request_id from private.backup_payment_receipts r
-  where r.resend_link_digest = token_digest;
+  where r.resend_link_digest = claim_digest;
 
   perform 1 from public.backup_payment_requests
   where id = request_id and status = 'verified' for update;
@@ -72,7 +72,7 @@ begin
   update private.backup_payment_receipts r
   set resend_link_digest = null
   from private.ikayi_backups b
-  where r.payment_id = request_id and r.resend_link_digest = token_digest
+  where r.payment_id = request_id and r.resend_link_digest = claim_digest
     and r.resend_link_expires_at > now() and b.payment_id = r.payment_id
     and b.expires_at > now() and r.encrypted_pin is not null
   returning r.encrypted_pin, b.expires_at into encrypted, expiry;
