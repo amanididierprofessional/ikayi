@@ -33,11 +33,11 @@ function WelcomePage() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<"rw" | "en">("rw");
   const rw = lang === "rw";
-  const [panel, setPanel] = useState<"install" | "backup">("install");
+  const [panel, setPanel] = useState<"install" | "backup" | "recovery">("install");
   const panelHeading = useRef<HTMLHeadingElement>(null);
-  const backupOpen = panel === "backup";
+  const backupOpen = panel !== "install";
 
-  function showPanel(next: "install" | "backup") {
+  function showPanel(next: "install" | "backup" | "recovery") {
     setPanel(next);
     window.requestAnimationFrame(() => panelHeading.current?.focus());
   }
@@ -61,9 +61,10 @@ function WelcomePage() {
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            <button type="button" onClick={() => showPanel("backup")} aria-pressed={backupOpen} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold hover:underline">
+            <button type="button" onClick={() => showPanel("backup")} aria-pressed={panel === "backup"} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold hover:underline">
               <Cloud className="size-4" aria-hidden="true" /> Cloud Backup
             </button>
+            <button type="button" onClick={() => showPanel("recovery")} aria-controls="welcome-side-panel" aria-pressed={panel === "recovery"} className="min-h-11 px-2 text-sm font-semibold underline underline-offset-4">{rw ? "Wibagiwe PIN? Reba ubusabe" : "Forgot PIN? Check status"}</button>
             <div className="flex rounded-sm border border-[#958575]" aria-label={rw ? "Ururimi" : "Language"}>
               {(["rw", "en"] as const).map((language) => (
                 <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-11 min-w-11 px-2 text-sm font-bold uppercase", lang === language && "bg-[#af3c12] text-white")}>
@@ -102,7 +103,7 @@ function WelcomePage() {
               </h2>
               {backupOpen && <button type="button" onClick={() => showPanel("install")} className="min-h-11 px-2 text-sm font-semibold underline">{rw ? "Subira" : "Back"}</button>}
             </div>
-            {backupOpen ? <CloudBackupPage embedded language={lang} /> : (
+            {backupOpen ? <CloudBackupPage key={panel} embedded language={lang} startWithRecovery={panel === "recovery"} /> : (
               <>
                 <p className="text-sm text-[#5d4d43]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
                 <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
