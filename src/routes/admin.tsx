@@ -185,12 +185,22 @@ function AdminPage() {
     try {
       const client = await ensureSupabase();
       if (!client) throw new Error("Cloud unavailable");
-      const { data, error } = await client.rpc("review_backup_pin_resend", {
-        p_payment_id: id,
-        p_requested_at: requestedAt,
-        p_mark_sent: false,
-      });
-      if (error || data?.in_page !== true) throw new Error("In-page request unavailable");
+      const params = { p_payment_id: id, p_requested_at: requestedAt };
+      const firstReview = await client.rpc("confirm_browser_backup_pin", { ...params, p_code: null });
+      if (firstReview.error && firstReview.error.code !== "PGRST202") throw firstReview.error;
+      if (firstReview.data === "verification_required") {
+        const code = window.prompt("Contact the PIN number saved on this payment. Ask for the verification code shown on the customer's screen and enter it here.");
+        if (code === null) return;
+        const result = await client.rpc("confirm_browser_backup_pin", { ...params, p_code: code.trim().toLowerCase() });
+        if (result.error) throw result.error;
+        if (result.data !== "confirmed") {
+          setReviewMessage("Could not verify the code. Check it with the customer and try again.");
+          return;
+        }
+      } else {
+        const result = await client.rpc("review_backup_pin_resend", { ...params, p_mark_sent: false });
+        if (result.error || result.data?.in_page !== true) throw new Error("In-page request unavailable");
+      }
       setReviewMessage("Confirmed. The customer can see their PIN on Ikayi.");
     } catch {
       setReviewMessage("Could not complete this resend request. Refresh and check that the request and plan are still active.");
