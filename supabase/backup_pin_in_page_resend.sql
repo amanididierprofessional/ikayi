@@ -97,10 +97,10 @@ where not in_page_resend_pending and browser_pending_digest is null
 revoke execute on function public.submit_backup_pin_help(text, text) from public, anon, authenticated;
 revoke execute on function public.claim_backup_pin_resend(text) from public, anon, authenticated;
 
--- A browser can track its own request with a random secret. The admin verifies
--- its short code with the contact already stored on the approved payment.
-create or replace function public.request_browser_backup_pin(p_name text, p_phone text, p_token text)
-returns void language plpgsql security definer set search_path = '' as $$
+-- The requesting browser tracks its request with a random secret.
+-- Admin confirmation authorizes only that browser to retrieve the original PIN.
+create or replace function public.queue_browser_backup_pin(p_name text, p_phone text, p_token text)
+returns boolean language plpgsql security definer set search_path = '' as $$
 declare
   matching_ids uuid[];
   payment uuid;
@@ -108,7 +108,7 @@ begin
   if coalesce(p_token, '') !~ '^[a-f0-9]{64}$'
     or coalesce(p_phone, '') !~ '^07[0-9]{8}$'
     or coalesce(length(btrim(p_name)), 0) not between 2 and 120 then
-    return;
+    return false;
   end if;
 
   select array_agg(candidate.id) into matching_ids
@@ -119,37 +119,49 @@ begin
     join private.ikayi_backups b on b.payment_id = p.id
     where p.status = 'verified' and b.expires_at > now()
       and p.payer_phone = p_phone
-      and lower(btrim(p.payer_name)) = lower(btrim(p_name))
+      and lower(regexp_replace(btrim(p.payer_name), '[[:space:]]+', ' ', 'g')) =
+          lower(regexp_replace(btrim(p_name), '[[:space:]]+', ' ', 'g'))
       and r.encrypted_pin is not null
     limit 2
   ) candidate;
-  if cardinality(matching_ids) is distinct from 1 then return; end if;
+  if cardinality(matching_ids) is distinct from 1 then return false; end if;
 
   payment := matching_ids[1];
   perform 1 from public.backup_payment_requests p
   where p.id = payment and p.status = 'verified' for update;
-  if not found then return; end if;
+  if not found then return false; end if;
 
   update private.backup_payment_receipts r
   set pin_resend_requested_at = now(),
       browser_pending_digest = extensions.digest(convert_to(p_token, 'UTF8'), 'sha256'),
-      browser_code_digest = extensions.digest(convert_to(left(p_token, 8), 'UTF8'), 'sha256')
+      browser_code_digest = null
   from private.ikayi_backups b
   where r.payment_id = payment and b.payment_id = payment and b.expires_at > now()
     and not r.in_page_resend_pending and r.encrypted_pin is not null
     and (r.pin_resend_requested_at is null or r.pin_resend_requested_at < now() - interval '30 minutes');
+  return found;
 end;
 $$;
 
 create or replace function public.get_browser_backup_pin(p_token text)
 returns text language sql stable security definer set search_path = '' as $$
-  select extensions.pgp_sym_decrypt(r.encrypted_pin, encode(k.secret, 'hex'))
+  select case
+    when r.browser_approved_digest = extensions.digest(convert_to(p_token, 'UTF8'), 'sha256')
+      then extensions.pgp_sym_decrypt(r.encrypted_pin, encode(k.secret, 'hex'))
+    else 'pending'
+  end
   from private.backup_payment_receipts r
   join public.backup_payment_requests p on p.id = r.payment_id
   join private.ikayi_backups b on b.payment_id = r.payment_id
   cross join private.ikayi_backup_pin_secret k
   where p_token ~ '^[a-f0-9]{64}$'
-    and r.browser_approved_digest = extensions.digest(convert_to(p_token, 'UTF8'), 'sha256')
+    and (
+      r.browser_approved_digest = extensions.digest(convert_to(p_token, 'UTF8'), 'sha256')
+      or (
+        r.browser_pending_digest = extensions.digest(convert_to(p_token, 'UTF8'), 'sha256')
+        and r.pin_resend_requested_at >= now() - interval '30 minutes'
+      )
+    )
     and p.status = 'verified' and b.expires_at > now();
 $$;
 
@@ -172,8 +184,6 @@ begin
       and r.browser_pending_digest is not null
   ) then return 'original_receipt'; end if;
 
-  if p_code is null then return 'verification_required'; end if;
-
   update private.backup_payment_receipts r
   set browser_approved_digest = r.browser_pending_digest,
       browser_pending_digest = null, browser_code_digest = null, pin_resend_requested_at = null
@@ -181,16 +191,15 @@ begin
   where r.payment_id = p_payment_id and b.payment_id = r.payment_id
     and r.pin_resend_requested_at = p_requested_at and r.browser_pending_digest is not null
     and r.pin_resend_requested_at >= now() - interval '30 minutes'
-    and r.encrypted_pin is not null and b.expires_at > now()
-    and p_code ~ '^[a-f0-9]{8}$'
-    and r.browser_code_digest = extensions.digest(convert_to(p_code, 'UTF8'), 'sha256');
+    and r.encrypted_pin is not null and b.expires_at > now();
   if found then return 'confirmed'; end if;
   return 'unavailable';
 end;
 $$;
 
 revoke all on function public.request_browser_backup_pin(text, text, text) from public, anon, authenticated;
-grant execute on function public.request_browser_backup_pin(text, text, text) to anon, authenticated;
+revoke all on function public.queue_browser_backup_pin(text, text, text) from public, anon, authenticated;
+grant execute on function public.queue_browser_backup_pin(text, text, text) to anon, authenticated;
 revoke all on function public.get_browser_backup_pin(text) from public, anon, authenticated;
 grant execute on function public.get_browser_backup_pin(text) to anon, authenticated;
 revoke all on function public.confirm_browser_backup_pin(uuid, timestamptz, text) from public, anon, authenticated;
