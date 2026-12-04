@@ -56,7 +56,7 @@ function WelcomePage() {
   return (
     <div className="min-h-dvh bg-[#faf8f4] text-[#251911]">
       <header className="border-b border-[#d5c7bb]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
           <Link to="/welcome" className="inline-flex min-h-11 items-center gap-2 font-bold">
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
@@ -75,7 +75,7 @@ function WelcomePage() {
         </div>
       </header>
       <main>
-        <section className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <section className="grid w-full gap-4 px-3 py-5 sm:px-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
           <div className={cn("min-w-0 rounded-sm border border-[#ded4ca] bg-white", backupOpen && "hidden lg:block")}>
             <div className="p-5 sm:p-7">
               <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
@@ -115,7 +115,7 @@ function WelcomePage() {
           </section>
         </section>
         <section className={cn("bg-[#302117] text-[#fff8ee]", backupOpen && "hidden lg:block")}>
-          <div className="mx-auto grid max-w-6xl divide-y divide-[#796252] px-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:px-6">
+          <div className="grid w-full divide-y divide-[#796252] px-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:px-6">
             <div className="py-6 sm:pr-6">
               <h2 className="flex items-center gap-2 text-lg font-bold"><WifiOff className="size-5" aria-hidden="true" /> {rw ? "Ikora nta murandasi" : "Works offline"}</h2>
               <p className="mt-2 text-sm leading-relaxed text-[#f1ddcc]">{rw ? "Andika amadeni n’ubwishyu. Amakuru aguma kuri telefone yawe." : "Record debts and repayments. Your records stay on your phone."}</p>
@@ -129,7 +129,7 @@ function WelcomePage() {
           </div>
         </section>
       </main>
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm sm:px-6">
+      <footer className="flex w-full flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm sm:px-6">
         <span>Ikayi Yange</span>
         <a href="https://wa.me/250796919900" className="inline-flex min-h-11 items-center font-semibold underline">{rw ? "Ubufasha kuri WhatsApp" : "Help on WhatsApp"}</a>
       </footer>

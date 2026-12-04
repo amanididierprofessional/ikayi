@@ -196,7 +196,18 @@ jobs:
           ! grep -E 'windowSplashScreenAnimatedIcon.*ic_launcher' android/app/src/main/res/values-v31/styles.xml
 
       - name: Build debug APK
-        run: cd android && ./gradlew assembleDebug
+        run: |
+          cd android
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug 2>&1 | tee "$RUNNER_TEMP/ikayi-gradle.log"; then
+              exit 0
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -qF "Received status code 429" "$RUNNER_TEMP/ikayi-gradle.log"; then
+              exit 1
+            fi
+            sleep "$((attempt * 20))"
+          done
+        shell: bash
 
       - name: Verify APK signature, package identity, and archive integrity
         run: |
