@@ -100,7 +100,7 @@ revoke execute on function public.claim_backup_pin_resend(text) from public, ano
 -- A browser can track its own request with a random secret. The admin verifies
 -- its short code with the contact already stored on the approved payment.
 create or replace function public.request_browser_backup_pin(p_name text, p_phone text, p_token text)
-returns void language plpgsql security definer set search_path = '' as $
+returns void language plpgsql security definer set search_path = '' as $$
 declare
   matching_ids uuid[];
   payment uuid;
@@ -141,10 +141,10 @@ begin
     and not r.in_page_resend_pending and r.encrypted_pin is not null
     and (r.pin_resend_requested_at is null or r.pin_resend_requested_at < now() - interval '30 minutes');
 end;
-$;
+$$;
 
 create or replace function public.get_browser_backup_pin(p_token text)
-returns text language sql stable security definer set search_path = '' as $
+returns text language sql stable security definer set search_path = '' as $$
   select extensions.pgp_sym_decrypt(r.encrypted_pin, encode(k.secret, 'hex'))
   from private.backup_payment_receipts r
   join public.backup_payment_requests p on p.id = r.payment_id
@@ -154,12 +154,12 @@ returns text language sql stable security definer set search_path = '' as $
 
     and r.browser_approved_digest = extensions.digest(convert_to(p_token, 'UTF8'), 'sha256')
     and p.status = 'verified' and b.expires_at > now();
-$;
+$$;
 
 create or replace function public.confirm_browser_backup_pin(
   p_payment_id uuid, p_requested_at timestamptz, p_code text
 )
-returns text language plpgsql security definer set search_path = '' as $
+returns text language plpgsql security definer set search_path = '' as $$
 begin
   if public.has_google_backup_admin_access() is distinct from true then
     raise exception 'admin_required' using errcode = '42501';
@@ -191,7 +191,7 @@ begin
   if found then return 'confirmed'; end if;
   return 'unavailable';
 end;
-$;
+$$;
 
 revoke all on function public.request_browser_backup_pin(text, text, text) from public, anon, authenticated;
 grant execute on function public.request_browser_backup_pin(text, text, text) to anon, authenticated;
