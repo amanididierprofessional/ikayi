@@ -194,6 +194,8 @@ function AdminPage() {
       if (markSent) {
         setIssuedPin(null);
         setReviewMessage("PIN resend marked as sent.");
+      } else if (data?.in_page === true) {
+        setReviewMessage("Confirmed. The customer can see their PIN on Ikayi.");
       } else {
         if (typeof data?.token !== "string" || !/^[a-f0-9]{64}$/.test(data.token)) throw new Error("Recovery link unavailable");
         const link = new URL("/cloud-backup", window.location.origin);
@@ -350,7 +352,7 @@ function AdminPage() {
               {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
               {tab === "resend" ? (
                 <div className="space-y-3">
-                  <p className="text-sm">Verify the original MoMo payment. Send the recovery link only to the original payer number shown on the payment.</p>
+                  <p className="text-sm">Verify the original MoMo payment before confirming. If Ikayi generates a recovery link, send it only to the original payer number.</p>
                   {state.pinHelpError ? <p role="alert" className="text-sm">Could not load resend requests.</p> : (
                     <ul className="divide-y divide-[#dfe2e5]">
                       {state.activePlans.filter((plan) => plan.pin_resend_requested_at).map((plan) => (
