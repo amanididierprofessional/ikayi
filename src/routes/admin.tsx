@@ -9,8 +9,7 @@ const logo = "/feather-app-icon-transparent-1024.png";
 type UsageRow = { user_id: string; device_id: string; day: string; path: string; views: number };
 type Profile = { id: string; full_name: string | null; phone: string | null };
 type CloudBackupPayment = { id: string; payer_name: string; payer_phone: string; contact_phone: string; transaction_reference: string; plan: "monthly" | "yearly"; amount_rwf: number; status: "pending" | "verified" | "rejected"; created_at: string };
-type ActivePlan = Pick<CloudBackupPayment, "id" | "payer_name" | "contact_phone" | "transaction_reference" | "plan" | "amount_rwf"> & { expires_at: string };
-type PinHelpRequest = { id: string; holder_name: string; payer_phone: string; created_at: string };
+type ActivePlan = Pick<CloudBackupPayment, "id" | "payer_name" | "contact_phone" | "transaction_reference" | "plan" | "amount_rwf"> & { expires_at: string; payer_phone?: string; reviewed_at?: string; pin_resend_requested_at?: string | null };
 type IssuedPin = { pin: string; expires_at: string; contact_phone: string };
 type State =
   | { status: "loading" }
@@ -18,7 +17,7 @@ type State =
   | { status: "signed_out" }
   | { status: "not_admin" }
   | { status: "error"; message: string }
-  | { status: "ready"; rows: UsageRow[]; profiles: Map<string, Profile>; paymentRequests: CloudBackupPayment[]; activePlans: ActivePlan[]; paymentError: boolean; planError: boolean; pinHelpRequests: PinHelpRequest[]; pinHelpError: boolean };
+  | { status: "ready"; rows: UsageRow[]; profiles: Map<string, Profile>; paymentRequests: CloudBackupPayment[]; activePlans: ActivePlan[]; paymentError: boolean; planError: boolean; pinHelpError: boolean };
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -45,7 +44,7 @@ const PATH_LABELS: Record<string, string> = {
 function AdminPage() {
   const [section, setSection] = useState<"Payments" | "Analytics" | "Users">("Payments");
   const [analyticsView, setAnalyticsView] = useState<"Overview" | "Daily opens">("Overview");
-  const [tab, setTab] = useState<"pending" | "active">("pending");
+  const [tab, setTab] = useState<"pending" | "active" | "resend">("pending");
   const [state, setState] = useState<State>({ status: "loading" });
   const [period, setPeriod] = useState<"7" | "30" | "90" | "365">("30");
   const [refreshTick, setRefreshTick] = useState(0);
@@ -100,7 +99,7 @@ function AdminPage() {
         client.from("profiles").select("id,full_name,phone"),
         client.from("backup_payment_requests").select("id,payer_name,payer_phone,contact_phone,transaction_reference,plan,amount_rwf,status,created_at").eq("status", "pending").order("created_at"),
         client.rpc("list_current_backup_plans"),
-        client.from("backup_pin_help_requests").select("id,holder_name,payer_phone,created_at").order("created_at", { ascending: false }).limit(100),
+        client.rpc("list_backup_plan_payment_details"),
       ]);
       if (cancelled) return;
       if (usageRes.error) return setState({ status: "error", message: usageRes.error.message });
@@ -112,10 +111,9 @@ function AdminPage() {
         rows: (usageRes.data ?? []) as UsageRow[],
         profiles,
         paymentRequests: (paymentRes.data ?? []) as CloudBackupPayment[],
-        activePlans: (planRes.data ?? []) as ActivePlan[],
+        activePlans: (pinHelpRes.data ?? planRes.data ?? []) as ActivePlan[],
         paymentError: Boolean(paymentRes.error),
-        planError: Boolean(planRes.error),
-        pinHelpRequests: (pinHelpRes.data ?? []) as PinHelpRequest[],
+        planError: Boolean(pinHelpRes.error && planRes.error),
         pinHelpError: Boolean(pinHelpRes.error),
       });
     })();
@@ -255,7 +253,7 @@ function AdminPage() {
                 </Button>
               </div>
               <nav aria-label="Payment views" className="mb-4 flex flex-wrap gap-2 border-b border-[#dfe2e5] pb-3">
-                {(["pending", "active"] as const).map((view) => (
+                {(["pending", "active", "resend"] as const).map((view) => (
                   <button
                     key={view}
                     type="button"
@@ -263,7 +261,7 @@ function AdminPage() {
                     onClick={() => setTab(view)}
                     className={`min-h-11 rounded-md px-4 text-sm font-semibold ${tab === view ? "bg-[#34261e] text-white" : "text-[#5d493b] hover:bg-[#f4e9dc]"}`}
                   >
-                    {view === "pending" ? "Pending" : "Currently in plan"}
+                    {view === "pending" ? "Pending" : view === "active" ? "Currently in plan" : "Resend PIN requests"}
                   </button>
                 ))}
               </nav>
@@ -287,7 +285,31 @@ function AdminPage() {
                 </div>
               )}
               {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
-              {paymentListFailed ? (
+              {tab === "resend" ? (
+                <div className="space-y-3">
+                  <p className="text-sm">Compare the original MoMo payment and use the contact already recorded on that payment.</p>
+                  {state.pinHelpError ? <p role="alert" className="text-sm">Could not load resend requests.</p> : (
+                    <ul className="divide-y divide-[#dfe2e5]">
+                      {state.activePlans.filter((plan) => plan.pin_resend_requested_at).map((plan) => (
+                        <li key={plan.id} className="grid gap-2 py-3 text-sm sm:grid-cols-2">
+                          <div>
+                            <p className="font-semibold">{plan.payer_name}</p>
+                            <p>MoMo payer phone: {plan.payer_phone}</p>
+                            <p>PIN contact: {plan.contact_phone}</p>
+                          </div>
+                          <div>
+                            <p className="break-all font-mono text-xs">{plan.transaction_reference}</p>
+                            <p>{plan.plan === "monthly" ? "One month" : "One year"} · {formatRwf(plan.amount_rwf)}</p>
+                            <p>Requested: {new Date(plan.pin_resend_requested_at!).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
+                            <p>Expires: {new Date(plan.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
+                          </div>
+                        </li>
+                      ))}
+                      {!state.activePlans.some((plan) => plan.pin_resend_requested_at) && <li className="py-3 text-sm">No resend requests.</li>}
+                    </ul>
+                  )}
+                </div>
+              ) : paymentListFailed ? (
                 <p role="alert" className="rounded-md border border-[#d8b19c] bg-[#fff0e6] p-4 text-sm">
                   Could not load {tab === "active" ? "current plans" : "pending requests"}. Try refreshing.
                 </p>
@@ -328,7 +350,7 @@ function AdminPage() {
                               <td className="break-all px-4 py-3 font-mono text-xs">{payment.transaction_reference}</td>
                               <th scope="row" className="px-4 py-3 font-semibold">
                                 {payment.payer_name}
-                                {"payer_phone" in payment && <span className="block whitespace-nowrap text-xs font-normal text-[#555d64]">{payment.payer_phone}</span>}
+                                {payment.payer_phone && <span className="block whitespace-nowrap text-xs font-normal text-[#555d64]">MoMo: {payment.payer_phone}</span>}
                               </th>
                               <td className="px-4 py-3">{payment.plan === "monthly" ? "Monthly" : "Yearly"}</td>
                               <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">{formatRwf(payment.amount_rwf)}</td>
@@ -354,24 +376,6 @@ function AdminPage() {
               )}
             </section>}
 
-            {section === "Payments" && (
-              <details className="rounded-md border border-[#dfe2e5] bg-white p-5">
-                <summary className="cursor-pointer font-semibold">PIN help requests</summary>
-                <p className="mt-3 text-sm">Verify the payment and confirm control of the payer number before helping a customer recover access.</p>
-                {state.pinHelpError ? (
-                  <p role="alert" className="mt-3 text-sm">Could not load PIN help requests.</p>
-                ) : state.pinHelpRequests.length ? (
-                  <ul className="mt-3 divide-y divide-[#dfe2e5]">
-                    {state.pinHelpRequests.map((request) => (
-                      <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                        <span className="font-semibold">{request.holder_name} · {request.payer_phone}</span>
-                        <time dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</time>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="mt-3 text-sm">No PIN help requests.</p>}
-              </details>
-            )}
             {section !== "Payments" && (
             <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
