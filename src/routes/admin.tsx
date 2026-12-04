@@ -10,6 +10,7 @@ type UsageRow = { user_id: string; device_id: string; day: string; path: string;
 type Profile = { id: string; full_name: string | null; phone: string | null };
 type CloudBackupPayment = { id: string; payer_name: string; payer_phone: string; contact_phone: string; transaction_reference: string; plan: "monthly" | "yearly"; amount_rwf: number; status: "pending" | "verified" | "rejected"; created_at: string };
 type ActivePlan = Pick<CloudBackupPayment, "id" | "payer_name" | "contact_phone" | "transaction_reference" | "plan" | "amount_rwf"> & { expires_at: string };
+type PinHelpRequest = { id: string; holder_name: string; payer_phone: string; created_at: string };
 type IssuedPin = { pin: string; expires_at: string; contact_phone: string };
 type State =
   | { status: "loading" }
@@ -17,7 +18,7 @@ type State =
   | { status: "signed_out" }
   | { status: "not_admin" }
   | { status: "error"; message: string }
-  | { status: "ready"; rows: UsageRow[]; profiles: Map<string, Profile>; paymentRequests: CloudBackupPayment[]; activePlans: ActivePlan[]; paymentError: boolean; planError: boolean };
+  | { status: "ready"; rows: UsageRow[]; profiles: Map<string, Profile>; paymentRequests: CloudBackupPayment[]; activePlans: ActivePlan[]; paymentError: boolean; planError: boolean; pinHelpRequests: PinHelpRequest[]; pinHelpError: boolean };
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -94,11 +95,12 @@ function AdminPage() {
       if (cancelled) return;
       if (adminErr) return setState({ status: "error", message: adminErr.message });
       if (!isAdmin) return setState({ status: "not_admin" });
-      const [usageRes, profileRes, paymentRes, planRes] = await Promise.all([
+      const [usageRes, profileRes, paymentRes, planRes, pinHelpRes] = await Promise.all([
         client.from("usage_daily").select("user_id,device_id,day,path,views"),
         client.from("profiles").select("id,full_name,phone"),
         client.from("backup_payment_requests").select("id,payer_name,payer_phone,contact_phone,transaction_reference,plan,amount_rwf,status,created_at").eq("status", "pending").order("created_at"),
         client.rpc("list_current_backup_plans"),
+        client.from("backup_pin_help_requests").select("id,holder_name,payer_phone,created_at").order("created_at", { ascending: false }).limit(100),
       ]);
       if (cancelled) return;
       if (usageRes.error) return setState({ status: "error", message: usageRes.error.message });
@@ -113,6 +115,8 @@ function AdminPage() {
         activePlans: (planRes.data ?? []) as ActivePlan[],
         paymentError: Boolean(paymentRes.error),
         planError: Boolean(planRes.error),
+        pinHelpRequests: (pinHelpRes.data ?? []) as PinHelpRequest[],
+        pinHelpError: Boolean(pinHelpRes.error),
       });
     })();
     return () => {
@@ -350,6 +354,24 @@ function AdminPage() {
               )}
             </section>}
 
+            {section === "Payments" && (
+              <details className="rounded-md border border-[#dfe2e5] bg-white p-5">
+                <summary className="cursor-pointer font-semibold">PIN help requests</summary>
+                <p className="mt-3 text-sm">Verify the payment and confirm control of the payer number before helping a customer recover access.</p>
+                {state.pinHelpError ? (
+                  <p role="alert" className="mt-3 text-sm">Could not load PIN help requests.</p>
+                ) : state.pinHelpRequests.length ? (
+                  <ul className="mt-3 divide-y divide-[#dfe2e5]">
+                    {state.pinHelpRequests.map((request) => (
+                      <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                        <span className="font-semibold">{request.holder_name} · {request.payer_phone}</span>
+                        <time dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</time>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-3 text-sm">No PIN help requests.</p>}
+              </details>
+            )}
             {section !== "Payments" && (
             <section className="rounded-md border border-[#dfe2e5] bg-[#ffffff] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
