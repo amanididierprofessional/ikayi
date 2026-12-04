@@ -10,7 +10,7 @@ type UsageRow = { user_id: string; device_id: string; day: string; path: string;
 type Profile = { id: string; full_name: string | null; phone: string | null };
 type CloudBackupPayment = { id: string; payer_name: string; payer_phone: string; contact_phone: string; transaction_reference: string; plan: "monthly" | "yearly"; amount_rwf: number; status: "pending" | "verified" | "rejected"; created_at: string };
 type ActivePlan = Pick<CloudBackupPayment, "id" | "payer_name" | "contact_phone" | "transaction_reference" | "plan" | "amount_rwf"> & { expires_at: string; payer_phone?: string; reviewed_at?: string; pin_resend_requested_at?: string | null };
-type IssuedPin = { pin: string; expires_at: string; contact_phone: string; resend?: { id: string; requestedAt: string; link: string } };
+type IssuedPin = { pin: string; expires_at: string; contact_phone: string };
 type State =
   | { status: "loading" }
   | { status: "no_cloud" }
@@ -178,7 +178,7 @@ function AdminPage() {
     }
   }
 
-  async function reviewResend(id: string, requestedAt: string, markSent: boolean) {
+  async function reviewResend(id: string, requestedAt: string) {
     if (reviewing) return;
     setReviewing(id);
     setReviewMessage("");
@@ -188,25 +188,10 @@ function AdminPage() {
       const { data, error } = await client.rpc("review_backup_pin_resend", {
         p_payment_id: id,
         p_requested_at: requestedAt,
-        p_mark_sent: markSent,
+        p_mark_sent: false,
       });
-      if (error) throw error;
-      if (markSent) {
-        setIssuedPin(null);
-        setReviewMessage("PIN resend marked as sent.");
-      } else if (data?.in_page === true) {
-        setReviewMessage("Confirmed. The customer can see their PIN on Ikayi.");
-      } else {
-        if (typeof data?.token !== "string" || !/^[a-f0-9]{64}$/.test(data.token)) throw new Error("Recovery link unavailable");
-        const link = new URL("/cloud-backup", window.location.origin);
-        link.hash = "recover=" + data.token;
-        setIssuedPin({
-          pin: "",
-          contact_phone: data.contact_phone,
-          expires_at: data.expires_at,
-          resend: { id, requestedAt, link: link.href },
-        });
-      }
+      if (error || data?.in_page !== true) throw new Error("In-page request unavailable");
+      setReviewMessage("Confirmed. The customer can see their PIN on Ikayi.");
     } catch {
       setReviewMessage("Could not complete this resend request. Refresh and check that the request and plan are still active.");
     } finally {
@@ -218,10 +203,10 @@ function AdminPage() {
   async function copyPin() {
     if (!issuedPin) return;
     try {
-      await navigator.clipboard.writeText(issuedPin.resend?.link ?? issuedPin.pin);
-      setReviewMessage(issuedPin.resend ? "Recovery link copied." : "PIN copied.");
+      await navigator.clipboard.writeText(issuedPin.pin);
+      setReviewMessage("PIN copied.");
     } catch {
-      setReviewMessage(issuedPin.resend ? "Could not copy the recovery link." : "Could not copy the PIN.");
+      setReviewMessage("Could not copy the PIN.");
     }
   }
 
@@ -331,18 +316,17 @@ function AdminPage() {
               </nav>
               {issuedPin && (
                 <div className="mb-3 space-y-2 rounded-md border bg-[#f3eee5] p-4">
-                  <p className="text-sm font-semibold">{issuedPin.resend ? "One-time recovery link" : "Customer backup PIN"}</p>
-                  {issuedPin.resend ? <p className="break-all font-mono text-sm">{issuedPin.resend.link}</p> : <p className="font-mono text-3xl font-bold tracking-widest">{issuedPin.pin}</p>}
+                  <p className="text-sm font-semibold">Customer backup PIN</p>
+                  <p className="font-mono text-3xl font-bold tracking-widest">{issuedPin.pin}</p>
                   <p className="text-sm">
-                    {issuedPin.resend ? "Original MoMo payer: " : "Send to "}{issuedPin.contact_phone}
+                    Send to {issuedPin.contact_phone}
                     {" · Expires "}{new Date(issuedPin.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}
                   </p>
                   <p className="text-xs text-[#6b594b]">
-                    {issuedPin.resend ? "Send the link to the original MoMo payer number above, then mark the request as sent. The page shows the PIN after they claim it." : "Copy the PIN before closing this panel. It is shown once."}
+                    Copy the PIN before closing this panel. It is shown once.
                   </p>
                   <div className="flex gap-2">
-                    <Button type="button" onClick={() => void copyPin()}>{issuedPin.resend ? "Copy link" : "Copy PIN"}</Button>
-                    {issuedPin.resend && <Button type="button" variant="outline" disabled={Boolean(reviewing)} onClick={() => { if (issuedPin.resend) void reviewResend(issuedPin.resend.id, issuedPin.resend.requestedAt, true); }}>Mark as sent</Button>}
+                    <Button type="button" onClick={() => void copyPin()}>Copy PIN</Button>
                     <Button type="button" variant="outline" disabled={Boolean(reviewing)} onClick={() => { setIssuedPin(null); setReviewMessage(""); }}>
                       Close
                     </Button>
@@ -352,7 +336,7 @@ function AdminPage() {
               {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
               {tab === "resend" ? (
                 <div className="space-y-3">
-                  <p className="text-sm">Verify the original MoMo payment before confirming. If Ikayi generates a recovery link, send it only to the original payer number.</p>
+                  <p className="text-sm">Verify the original MoMo payment before confirming. The same PIN will reappear on the customer’s page.</p>
                   {state.pinHelpError ? <p role="alert" className="text-sm">Could not load resend requests.</p> : (
                     <ul className="divide-y divide-[#dfe2e5]">
                       {state.activePlans.filter((plan) => plan.pin_resend_requested_at).map((plan) => (
@@ -368,8 +352,8 @@ function AdminPage() {
                             <p>Requested: {new Date(plan.pin_resend_requested_at!).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
                             <p>Expires: {new Date(plan.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
                             <Button type="button" className="mt-2 rounded-md bg-[#b44214] text-white hover:bg-[#943611]" disabled={Boolean(reviewing || issuedPin)} onClick={() => {
-                              if (plan.pin_resend_requested_at && window.confirm("Have you verified the original MoMo payment? Send the PIN only to the original payer number.")) {
-                                void reviewResend(plan.id, plan.pin_resend_requested_at, false);
+                              if (plan.pin_resend_requested_at && window.confirm("Have you verified the original MoMo payment?")) {
+                                void reviewResend(plan.id, plan.pin_resend_requested_at);
                               }
                             }}>Confirm</Button>
                           </div>
