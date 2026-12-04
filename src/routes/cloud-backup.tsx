@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ensureSupabase } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
 import { getPaymentReceipt, submitCloudBackupPayment, type BackupPlan, type PaymentReceipt } from "@/lib/cloud-backup";
 const logo = "/feather-app-icon-transparent-1024.png";
@@ -26,7 +27,7 @@ const receiptStorageKey = "ikayi.backupPaymentReceipt";
 
 const testMode = !merchantCode || merchantCode === "TEST-ONLY" || merchantCode === "000000";
 
-export function CloudBackupPage({ embedded = false, language }: { embedded?: boolean; language?: "rw" | "en" } = {}) {
+export function CloudBackupPage({ embedded = false, language, startWithRecovery = false }: { embedded?: boolean; language?: "rw" | "en"; startWithRecovery?: boolean } = {}) {
   const navigate = useNavigate();
   const { lang } = useI18n();
   const rw = (language ?? lang) === "rw";
@@ -34,6 +35,8 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
   const [busy, setBusy] = useState(false);
   const [contactPhoneInvalid, setContactPhoneInvalid] = useState(false);
   const [receiptToken, setReceiptToken] = useState("");
+  const [recovering, setRecovering] = useState(startWithRecovery);
+  const [receiptLoaded, setReceiptLoaded] = useState(false);
   const [startingNewPlan, setStartingNewPlan] = useState(false);
   const showingReceipt = Boolean(receiptToken) && !startingNewPlan;
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
@@ -54,6 +57,8 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
       if (saved && /^[a-f0-9]{64}$/.test(saved)) setReceiptToken(saved);
     } catch {
       // The current tab can still show the receipt when storage is unavailable.
+    } finally {
+      setReceiptLoaded(true);
     }
   }, []);
 
@@ -174,7 +179,7 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
       <div className={embedded ? "" : "w-full px-4 pb-12 pt-5 sm:px-6 sm:pt-8"}>
         {!embedded && <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Cloud Backup</h1>}
         <div className={embedded ? "grid gap-3" : "mt-5 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"}>
-          {!showingReceipt && (
+          {!recovering && !showingReceipt && (
             <aside className="space-y-4">
               <fieldset className="min-w-0 space-y-2">
                 <legend className="mb-2 text-sm font-bold">{rw ? "Hitamo gahunda" : "Choose a plan"}</legend>
@@ -197,11 +202,15 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
               </section>
             </aside>
           )}
-          <section id="payment-form" className={`min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-6 ${showingReceipt ? "md:col-span-2" : ""}`}>
+          <section id="payment-form" className={`min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-6 ${recovering || showingReceipt ? "md:col-span-2" : ""}`}>
             <h2 className="mb-4 text-xl font-bold">
-              {showingReceipt ? (rw ? "Ubusabe bwawe" : "Your request") : (rw ? "Emeza ko wishyuye" : "Submit payment details")}
+              {recovering ? (rw ? "Wibagiwe PIN? Reba ubusabe bwawe" : "Forgot PIN? Check status") : showingReceipt ? (rw ? "Ubusabe bwawe" : "Your request") : (rw ? "Emeza ko wishyuye" : "Submit payment details")}
             </h2>
-            {showingReceipt ? (
+            {recovering && !receiptLoaded ? (
+              <p role="status">{rw ? "Turareba ubusabe bwawe…" : "Checking your request…"}</p>
+            ) : recovering && !showingReceipt ? (
+              <PinHelpForm rw={rw} />
+            ) : showingReceipt ? (
             <div className="rounded-sm border border-[#ded4ca] bg-[#f1ebe3] p-4">
               <div role="status" aria-live="polite">
                 <Clock3 aria-hidden="true" className="mb-3 size-6 text-[#B75B1D]" />
@@ -226,7 +235,7 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
                   <p className="mt-2 text-sm">{rw ? "Amawi iragenzura ubwishyu bwawe. PIN izagaragara hano ubwishyu nibwemezwa. Ushobora kugaruka kuri iyi paji ukoresheje iyi browser." : "Amawi is checking your payment. Your PIN will appear here after approval. You can return to this page in the same browser."}</p>
                 ) : null}
               </div>
-              {receipt?.status === "verified" && !receiptError && (
+              {receipt?.status === "verified" && !receiptError && !recovering && (
                 <Button type="button" className="mt-4 h-auto min-h-11 whitespace-normal rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]" onClick={() => {
                   retryToken.current = "";
                   requestReference.current = "";
@@ -281,9 +290,57 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
               {error && <p role="alert" className="text-sm text-[#a12720]">{error}</p>}
             </form>
           )}
+            <Button type="button" variant="outline" className="mt-4 min-h-11 whitespace-normal rounded-sm bg-white text-[#241b15]" onClick={() => {
+              setStartingNewPlan(false);
+              setRecovering(!recovering);
+            }}>
+              {recovering ? (rw ? "Subira kuri Cloud Backup" : "Back to Cloud Backup") : (rw ? "Wibagiwe PIN? Reba ubusabe bwawe" : "Forgot PIN? Check status")}
+            </Button>
           </section>
         </div>
       </div>
     </div>
+  );
+}
+
+function PinHelpForm({ rw }: { rw: boolean }) {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
+  async function submitHelp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending") return;
+    const data = new FormData(event.currentTarget);
+    setStatus("sending");
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { error } = await client.rpc("submit_backup_pin_help", {
+        p_name: String(data.get("name") ?? "").trim(),
+        p_phone: String(data.get("phone") ?? "").trim(),
+      });
+      if (error) throw error;
+      setStatus("sent");
+    } catch {
+      setStatus("error");
+    }
+  }
+
+  if (status === "sent") return <p role="status">{rw ? "Ubusabe bwoherejwe. Amawi izabugenzura." : "Request submitted. Amawi will review it."}</p>;
+
+  return (
+    <form className="space-y-4" onSubmit={submitHelp}>
+      <label className="block space-y-2 text-sm font-semibold">
+        {rw ? "Amazina yo kuri MoMo" : "MoMo account holder name"}
+        <Input required minLength={2} maxLength={120} name="name" autoComplete="name" className="h-12 bg-white text-base text-[#241b15]" />
+      </label>
+      <label className="block space-y-2 text-sm font-semibold">
+        {rw ? "Nimero wakoresheje wishyura" : "Phone number used to pay"}
+        <Input required name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="07[0-9]{8}" placeholder="07XXXXXXXX" className="h-12 bg-white text-base text-[#241b15]" />
+      </label>
+      <Button type="submit" disabled={status === "sending"} className="min-h-11 rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]">
+        {rw ? "Ohereza ubusabe" : "Submit help request"}
+      </Button>
+      {status === "error" && <p role="alert" className="text-sm text-[#a12720]">{rw ? "Kohereza ubusabe byanze. Ongera ugerageze." : "Could not submit your request. Try again."}</p>}
+    </form>
   );
 }
