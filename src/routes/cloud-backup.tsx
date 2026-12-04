@@ -34,6 +34,8 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
   const [busy, setBusy] = useState(false);
   const [contactPhoneInvalid, setContactPhoneInvalid] = useState(false);
   const [receiptToken, setReceiptToken] = useState("");
+  const [startingNewPlan, setStartingNewPlan] = useState(false);
+  const showingReceipt = Boolean(receiptToken) && !startingNewPlan;
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [receiptError, setReceiptError] = useState(false);
   const retryToken = useRef("");
@@ -138,6 +140,7 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
         }
         setReceipt({ status: "pending", pin: null, expires_at: null });
         setReceiptToken(token);
+        setStartingNewPlan(false);
         requestAnimationFrame(() => statusHeading.current?.focus());
       }
       else if (result.reason === "invalid_payment_details") {
@@ -168,10 +171,10 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
         </Link>
       </header>}
 
-      <div className={embedded ? "" : "mx-auto max-w-5xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8"}>
+      <div className={embedded ? "" : "w-full px-4 pb-12 pt-5 sm:px-6 sm:pt-8"}>
         {!embedded && <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Cloud Backup</h1>}
         <div className={embedded ? "grid gap-3" : "mt-5 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"}>
-          {!receiptToken && (
+          {!showingReceipt && (
             <aside className="space-y-4">
               <fieldset className="min-w-0 space-y-2">
                 <legend className="mb-2 text-sm font-bold">{rw ? "Hitamo gahunda" : "Choose a plan"}</legend>
@@ -194,11 +197,11 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
               </section>
             </aside>
           )}
-          <section id="payment-form" className={`min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-6 ${receiptToken ? "md:col-span-2" : ""}`}>
+          <section id="payment-form" className={`min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-6 ${showingReceipt ? "md:col-span-2" : ""}`}>
             <h2 className="mb-4 text-xl font-bold">
-              {receiptToken ? (rw ? "Ubusabe bwawe" : "Your request") : (rw ? "Emeza ko wishyuye" : "Submit payment details")}
+              {showingReceipt ? (rw ? "Ubusabe bwawe" : "Your request") : (rw ? "Emeza ko wishyuye" : "Submit payment details")}
             </h2>
-            {receiptToken ? (
+            {showingReceipt ? (
             <div className="rounded-sm border border-[#ded4ca] bg-[#f1ebe3] p-4">
               <div role="status" aria-live="polite">
                 <Clock3 aria-hidden="true" className="mb-3 size-6 text-[#B75B1D]" />
@@ -223,12 +226,23 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
                   <p className="mt-2 text-sm">{rw ? "Amawi iragenzura ubwishyu bwawe. PIN izagaragara hano ubwishyu nibwemezwa. Ushobora kugaruka kuri iyi paji ukoresheje iyi browser." : "Amawi is checking your payment. Your PIN will appear here after approval. You can return to this page in the same browser."}</p>
                 ) : null}
               </div>
+              {receipt?.status === "verified" && !receiptError && (
+                <Button type="button" className="mt-4 h-auto min-h-11 whitespace-normal rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]" onClick={() => {
+                  retryToken.current = "";
+                  requestReference.current = "";
+                  setError("");
+                  setStartingNewPlan(true);
+                }}>
+                  {rw ? "Ishyura gahunda nshya ubone PIN nshya" : "Pay for a new plan to get a new PIN"}
+                </Button>
+              )}
               {(receipt?.status === "rejected" || receipt?.status === "expired") && !receiptError && (
                 <Button type="button" variant="outline" className="mt-4" onClick={dismissReceipt}>{rw ? "Tangira ubundi busabe" : "Start a new request"}</Button>
               )}
             </div>
           ) : (
             <form className="space-y-4" onSubmit={submit}>
+              {startingNewPlan && <button type="button" disabled={busy} className="min-h-11 text-sm font-semibold underline" onClick={() => { setStartingNewPlan(false); setError(""); }}>{rw ? "Subira kuri PIN usanganywe" : "Back to your current PIN"}</button>}
               <label className="block space-y-2 text-sm font-semibold">
                 {rw ? "Amazina wakoresheje wishyura" : "Name used for the payment"}
                 <Input required minLength={2} maxLength={120} name="payerName" autoComplete="name" placeholder={rw ? "Amazina yo kuri Mobile Money" : "Name on the Mobile Money payment"} className="h-12 min-w-0 rounded-md border-[#cfc3b8] bg-white text-base text-[#241b15]" />
