@@ -151,6 +151,33 @@ function AdminPage() {
     }
   }
 
+  async function managePayment(payment: ActivePlan, action: "end_access" | "delete_payment") {
+    if (reviewing || issuedPin) return;
+    const description = payment.payer_name + " (" + payment.transaction_reference + ")";
+    const prompt = action === "end_access"
+      ? "End backup access for " + description + "? The payment record will stay in Supabase."
+      : "Permanently delete the payment, receipt and PIN for " + description + "? This cannot be undone.";
+    if (!window.confirm(prompt)) return;
+
+    setReviewing(payment.id);
+    setReviewMessage("");
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { error } = await client.rpc("manage_backup_payment", {
+        p_payment_id: payment.id,
+        p_action: action,
+      });
+      if (error) throw error;
+      setReviewMessage(action === "end_access" ? "Backup access ended." : "Payment permanently deleted.");
+    } catch {
+      setReviewMessage("Could not update the payment. Check the admin removal migration or try again.");
+    } finally {
+      setReviewing(null);
+      setRefreshTick((tick) => tick + 1);
+    }
+  }
+
   async function copyPin() {
     if (!issuedPin) return;
     try {
@@ -339,7 +366,7 @@ function AdminPage() {
                         <thead className="bg-[#f1f2f3] text-xs text-[#363d43]">
                           <tr>
                             {(tab === "active"
-                              ? ["Reference", "Payer", "Plan", "Amount", "PIN contact", "Expires (Kigali)"]
+                              ? ["Reference", "Payer", "Plan", "Amount", "PIN contact", "Expires (Kigali)", "Actions"]
                               : ["Reference", "Payer", "Plan", "Amount", "PIN contact", "Submitted (Kigali)", "Actions"]
                             ).map((label) => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3">{label}</th>)}
                           </tr>
@@ -356,6 +383,14 @@ function AdminPage() {
                               <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">{formatRwf(payment.amount_rwf)}</td>
                               <td className="whitespace-nowrap px-4 py-3">{payment.contact_phone}</td>
                               <td className="whitespace-nowrap px-4 py-3">{new Date("expires_at" in payment ? payment.expires_at : payment.created_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</td>
+                              {"expires_at" in payment && (
+                                <td className="px-4 py-3">
+                                  <div className="flex gap-2">
+                                    <Button type="button" variant="outline" className="rounded-md bg-white text-[#292019]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void managePayment(payment, "end_access")}>End access</Button>
+                                    <Button type="button" variant="outline" className="rounded-md bg-white text-[#9b241c]" disabled={Boolean(reviewing || issuedPin)} onClick={() => void managePayment(payment, "delete_payment")}>Delete payment</Button>
+                                  </div>
+                                </td>
+                              )}
                               {"created_at" in payment && (
                                 <td className="px-4 py-3">
                                   <div className="flex gap-2">
