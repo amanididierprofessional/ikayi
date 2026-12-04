@@ -10,7 +10,7 @@ type UsageRow = { user_id: string; device_id: string; day: string; path: string;
 type Profile = { id: string; full_name: string | null; phone: string | null };
 type CloudBackupPayment = { id: string; payer_name: string; payer_phone: string; contact_phone: string; transaction_reference: string; plan: "monthly" | "yearly"; amount_rwf: number; status: "pending" | "verified" | "rejected"; created_at: string };
 type ActivePlan = Pick<CloudBackupPayment, "id" | "payer_name" | "contact_phone" | "transaction_reference" | "plan" | "amount_rwf"> & { expires_at: string; payer_phone?: string; reviewed_at?: string; pin_resend_requested_at?: string | null };
-type IssuedPin = { pin: string; expires_at: string; contact_phone: string };
+type IssuedPin = { pin: string; expires_at: string; contact_phone: string; resend?: { id: string; requestedAt: string } };
 type State =
   | { status: "loading" }
   | { status: "no_cloud" }
@@ -178,6 +178,34 @@ function AdminPage() {
     }
   }
 
+  async function reviewResend(id: string, requestedAt: string, markSent: boolean) {
+    if (reviewing) return;
+    setReviewing(id);
+    setReviewMessage("");
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { data, error } = await client.rpc("review_backup_pin_resend", {
+        p_payment_id: id,
+        p_requested_at: requestedAt,
+        p_mark_sent: markSent,
+      });
+      if (error) throw error;
+      if (markSent) {
+        setIssuedPin(null);
+        setReviewMessage("PIN resend marked as sent.");
+      } else {
+        if (typeof data?.pin !== "string" || !/^\d{5}$/.test(data.pin)) throw new Error("PIN unavailable");
+        setIssuedPin({ ...data, resend: { id, requestedAt } });
+      }
+    } catch {
+      setReviewMessage("Could not complete this resend request. Refresh and check that the request and plan are still active.");
+    } finally {
+      setReviewing(null);
+      setRefreshTick((tick) => tick + 1);
+    }
+  }
+
   async function copyPin() {
     if (!issuedPin) return;
     try {
@@ -297,15 +325,16 @@ function AdminPage() {
                   <p className="text-sm font-semibold">Customer backup PIN</p>
                   <p className="font-mono text-3xl font-bold tracking-widest">{issuedPin.pin}</p>
                   <p className="text-sm">
-                    Send to {issuedPin.contact_phone}
+                    {issuedPin.resend ? "Original MoMo payer: " : "Send to "}{issuedPin.contact_phone}
                     {" · Expires "}{new Date(issuedPin.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}
                   </p>
                   <p className="text-xs text-[#6b594b]">
-                    Copy the PIN before closing this panel. It is shown once.
+                    {issuedPin.resend ? "Send the PIN to the original MoMo payer number above, then mark the request as sent." : "Copy the PIN before closing this panel. It is shown once."}
                   </p>
                   <div className="flex gap-2">
                     <Button type="button" onClick={() => void copyPin()}>Copy PIN</Button>
-                    <Button type="button" variant="outline" onClick={() => { setIssuedPin(null); setReviewMessage(""); }}>
+                    {issuedPin.resend && <Button type="button" variant="outline" disabled={Boolean(reviewing)} onClick={() => { if (issuedPin.resend) void reviewResend(issuedPin.resend.id, issuedPin.resend.requestedAt, true); }}>Mark as sent</Button>}
+                    <Button type="button" variant="outline" disabled={Boolean(reviewing)} onClick={() => { setIssuedPin(null); setReviewMessage(""); }}>
                       Close
                     </Button>
                   </div>
@@ -314,7 +343,7 @@ function AdminPage() {
               {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
               {tab === "resend" ? (
                 <div className="space-y-3">
-                  <p className="text-sm">Compare the original MoMo payment and use the contact already recorded on that payment.</p>
+                  <p className="text-sm">Verify the original MoMo payment. Send the PIN only to the original payer number shown on the payment.</p>
                   {state.pinHelpError ? <p role="alert" className="text-sm">Could not load resend requests.</p> : (
                     <ul className="divide-y divide-[#dfe2e5]">
                       {state.activePlans.filter((plan) => plan.pin_resend_requested_at).map((plan) => (
@@ -329,6 +358,11 @@ function AdminPage() {
                             <p>{plan.plan === "monthly" ? "One month" : "One year"} · {formatRwf(plan.amount_rwf)}</p>
                             <p>Requested: {new Date(plan.pin_resend_requested_at!).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
                             <p>Expires: {new Date(plan.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
+                            <Button type="button" className="mt-2 rounded-md bg-[#b44214] text-white hover:bg-[#943611]" disabled={Boolean(reviewing || issuedPin)} onClick={() => {
+                              if (plan.pin_resend_requested_at && window.confirm("Have you verified the original MoMo payment? Send the PIN only to the original payer number.")) {
+                                void reviewResend(plan.id, plan.pin_resend_requested_at, false);
+                              }
+                            }}>Confirm resend</Button>
                           </div>
                         </li>
                       ))}
