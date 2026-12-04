@@ -228,7 +228,7 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
             {recovering && !receiptLoaded ? (
               <p role="status">{rw ? "Turareba ubusabe bwawe…" : "Checking your request…"}</p>
             ) : recovering && !showingReceipt ? (
-              <p>{rw ? "Fungura uru rubuga muri browser wakoresheje wohereza ubusabe bwa Cloud Backup." : "Open this page in the browser you used to submit your Cloud Backup payment."}</p>
+              <BrowserPinRecovery rw={rw} />
             ) : showingReceipt ? (
             <div className="rounded-sm border border-[#ded4ca] bg-[#f1ebe3] p-4">
               <div role="status" aria-live="polite">
@@ -331,3 +331,115 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
   );
 }
 
+
+const browserRecoveryKey = "ikayi.backupPinRecovery";
+
+function BrowserPinRecovery({ rw }: { rw: boolean }) {
+  const [token, setToken] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(browserRecoveryKey) ?? "";
+      return /^[a-f0-9]{64}$/.test(saved) ? saved : "";
+    } catch {
+      return "";
+    }
+  });
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    async function check() {
+      try {
+        const client = await ensureSupabase();
+        if (!client) return;
+        const { data, error } = await client.rpc("get_browser_backup_pin", { p_token: token });
+        if (!cancelled && !error) setPin(typeof data === "string" && /^\d{5}$/.test(data) ? data : "");
+      } catch {
+        // Try again on the next status check.
+      }
+    }
+    void check();
+    const interval = window.setInterval(() => void check(), 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [token]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const nextToken = Array.from(window.crypto.getRandomValues(new Uint8Array(32)),
+      (byte) => byte.toString(16).padStart(2, "0")).join("");
+    setBusy(true);
+    setFailed(false);
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { error } = await client.rpc("request_browser_backup_pin", {
+        p_name: String(form.get("name") ?? "").trim(),
+        p_phone: String(form.get("phone") ?? "").trim(),
+        p_token: nextToken,
+      });
+      if (error) throw error;
+      try {
+        window.localStorage.setItem(browserRecoveryKey, nextToken);
+      } catch {
+        // Keep the request available in this tab.
+      }
+      setToken(nextToken);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (token) return (
+    <div role="status" className="space-y-2 rounded-sm border border-[#ded4ca] bg-[#f1ebe3] p-4">
+      {pin ? (
+        <>
+          <p>{rw ? "PIN yawe y’imibare 5" : "Your five-digit backup PIN"}</p>
+          <p className="font-mono text-3xl font-bold tracking-widest">{pin}</p>
+        </>
+      ) : (
+        <>
+          <p>{rw ? "Ubusabe bwawe burategereje kwemezwa." : "Your request is awaiting confirmation."}</p>
+          <p>{rw ? "Amawi nikuvugisha kuri nimero wandikishije, ubahe iyi kode." : "When Amawi contacts you on the number saved with your payment, give them this verification code."}</p>
+          <p className="font-mono text-xl font-bold tracking-widest">{token.slice(0, 8).toUpperCase()}</p>
+        </>
+      )}
+      <Button type="button" variant="outline" onClick={() => {
+        try {
+          window.localStorage.removeItem(browserRecoveryKey);
+        } catch {
+          // The current panel can still return to the form.
+        }
+        setPin("");
+        setToken("");
+      }}>
+        {rw ? "Subira ku ifishi" : "Back to the form"}
+      </Button>
+    </div>
+  );
+
+  return (
+    <form className="space-y-4" onSubmit={submit}>
+      <label className="block space-y-2 text-sm font-semibold">
+        {rw ? "Amazina yo kuri MoMo" : "MoMo account holder name"}
+        <Input required minLength={2} maxLength={120} name="name" autoComplete="name" className="h-12 bg-white text-base" />
+      </label>
+      <label className="block space-y-2 text-sm font-semibold">
+        {rw ? "Nimero wakoresheje wishyura" : "Phone number used to pay"}
+        <Input required name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="07[0-9]{8}" className="h-12 bg-white text-base" />
+      </label>
+      <Button type="submit" disabled={busy} className="min-h-11 rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]">
+        {busy ? (rw ? "Tegereza…" : "Submitting…") : (rw ? "Saba kongera kubona PIN" : "Request PIN resend")}
+      </Button>
+      {failed && <p role="alert">{rw ? "Ubusabe ntibwoherejwe. Ongera ugerageze." : "Could not submit the request. Try again."}</p>}
+    </form>
+  );
+}
