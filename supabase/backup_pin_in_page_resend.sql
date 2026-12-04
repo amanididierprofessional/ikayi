@@ -105,10 +105,8 @@ declare
   matching_ids uuid[];
   payment uuid;
 begin
-  if coalesce(p_token, '') !~ '^[a-f0-9]{64}
-
-    or coalesce(p_phone, '') !~ '^07[0-9]{8}
-
+  if coalesce(p_token, '') !~ '^[a-f0-9]{64}$'
+    or coalesce(p_phone, '') !~ '^07[0-9]{8}$'
     or coalesce(length(btrim(p_name)), 0) not between 2 and 120 then
     return;
   end if;
@@ -150,8 +148,7 @@ returns text language sql stable security definer set search_path = '' as $$
   join public.backup_payment_requests p on p.id = r.payment_id
   join private.ikayi_backups b on b.payment_id = r.payment_id
   cross join private.ikayi_backup_pin_secret k
-  where p_token ~ '^[a-f0-9]{64}
-
+  where p_token ~ '^[a-f0-9]{64}$'
     and r.browser_approved_digest = extensions.digest(convert_to(p_token, 'UTF8'), 'sha256')
     and p.status = 'verified' and b.expires_at > now();
 $$;
@@ -185,8 +182,7 @@ begin
     and r.pin_resend_requested_at = p_requested_at and r.browser_pending_digest is not null
     and r.pin_resend_requested_at >= now() - interval '30 minutes'
     and r.encrypted_pin is not null and b.expires_at > now()
-    and p_code ~ '^[a-f0-9]{8}
-
+    and p_code ~ '^[a-f0-9]{8}$'
     and r.browser_code_digest = extensions.digest(convert_to(p_code, 'UTF8'), 'sha256');
   if found then return 'confirmed'; end if;
   return 'unavailable';
