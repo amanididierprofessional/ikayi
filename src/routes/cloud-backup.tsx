@@ -194,82 +194,11 @@ function CloudBackupPage() {
               </section>
             </aside>
           )}
-          <section id="payment-form" className="min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-6">
+          <section id="payment-form" className={`min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-6 ${receiptToken ? "md:col-span-2" : ""}`}>
             <h2 className="mb-4 text-xl font-bold">
               {receiptToken ? (rw ? "Ubusabe bwawe" : "Your request") : (rw ? "Emeza ko wishyuye" : "Submit payment details")}
             </h2>
-          {receiptToken ? (rw ? "Reba ubusabe bwawe" : "Check your request") : (rw ? "Jya ku ifishi" : "Go to payment form")}
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </a>
-      </div>
-      <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className="aspect-[2/1] w-full rounded-md bg-[#e7d9ca] object-cover md:aspect-[3/2]" />
-    </section>
-
-    <div className="grid gap-4 border-t border-[#ded4ca] pt-6">
-      <section className="overflow-hidden rounded-md border border-[#E9D8C9] bg-[#FFF8F2] p-5  sm:p-7">
-        <div className="flex items-start gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-md bg-[#E87828] text-sm font-extrabold text-white ">01</span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B75B1D]">{rw ? "Intambwe ya mbere" : "Step one"}</p>
-            <h3 className="mt-1 text-xl font-bold">{rw ? "Hitamo gahunda yawe" : "Choose your backup plan"}</h3>
-            <p className="mt-1 text-sm leading-5 text-[#5c5048]">{rw ? "Hitamo igihe ushaka gukoresha Cloud Backup." : "Choose how long you want Cloud Backup for."}</p>
-          </div>
-        </div>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <button type="button" onClick={() => setPlan("monthly")} aria-pressed={plan === "monthly"} className={`rounded-md border p-5 text-left transition-all ${plan === "monthly" ? "border-[#D46B26] bg-white ring-1 ring-[#D46B26]" : "border-[#E9D8C9] bg-white hover:bg-white"}`}>
-            <span className="text-sm font-semibold text-[#5c5048]">{rw ? "Buri kwezi" : "Monthly plan"}</span>
-            <span className="mt-2 block text-3xl font-extrabold tracking-tight">500 <span className="text-sm font-bold">RWF</span></span>
-            <span className="mt-1 block text-xs text-[#5c5048]">{rw ? "Ukwezi 1" : "One month of backup"}</span>
-            {plan === "monthly" && <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#B75B1D]"><CheckCircle2 className="size-4" />{rw ? "Wahisemo" : "Selected"}</span>}
-          </button>
-          <button type="button" onClick={() => setPlan("yearly")} aria-pressed={plan === "yearly"} className={`relative rounded-md border p-5 text-left transition-all ${plan === "yearly" ? "border-[#D46B26] bg-white ring-1 ring-[#D46B26]" : "border-[#E9D8C9] bg-white hover:bg-white"}`}>
-            <span className="absolute right-4 top-4 rounded-md bg-[#2F7B5A] px-2.5 py-1 text-[9px] font-extrabold tracking-wide text-white">{rw ? "UHENDUTSE" : "SAVE 1,000 RWF"}</span>
-            <span className="text-sm font-semibold text-[#5c5048]">{rw ? "Buri mwaka" : "Yearly plan"}</span>
-            <span className="mt-2 block text-3xl font-extrabold tracking-tight">5,000 <span className="text-sm font-bold">RWF</span></span>
-            <span className="mt-1 block text-xs text-[#5c5048]">{rw ? "Umwaka 1" : "Twelve months of backup"}</span>
-            {plan === "yearly" && <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#B75B1D]"><CheckCircle2 className="size-4" />{rw ? "Wahisemo" : "Selected"}</span>}
-          </button>
-        </div>
-        <p className="mt-4 rounded-md bg-[#f1ebe3] px-4 py-3 text-xs leading-5 text-[#5c5048]">
-          {rw ? "Umwaka wose ni 5.000 RWF aho kwishyura 6.000 RWF mu mezi 12." : "The yearly plan costs 5,000 RWF instead of 6,000 RWF across twelve monthly payments."}
-        </p>
-      </section>
-
-      <section className="overflow-hidden rounded-md bg-[#29231F] p-5 text-white  sm:p-7">
-        <div className="flex items-start gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/10 text-sm font-extrabold text-[#F2A66F]">02</span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F2A66F]">{rw ? "Intambwe ya kabiri" : "Step two"}</p>
-            <h3 className="mt-1 text-xl font-bold">{testMode ? (rw ? "Igerageza ry’ubwishyu" : "Payment test") : (rw ? "Ohereza amafaranga kuri Mobile Money" : "Send your Mobile Money payment")}</h3>
-            <p className="mt-1 text-sm leading-5 text-white/65">{testMode ? (rw ? "Ntukohereze amafaranga. Komeza wuzuze ifishi y’igerageza." : "Do not send money. Continue to the test form.") : rw ? "Ohereza amafaranga angana n'igiciro wahisemo kuri kode y'umucuruzi iri hano." : "Send the exact amount for your selected plan to the merchant code below."}</p>
-          </div>
-        </div>
-        <div className="mt-6 flex flex-col gap-4 rounded-md border border-white/10 bg-[#3c312a] p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">{rw ? "Kode yo kwishyuraho" : "MoMo merchant code"}</p>
-            <p className="mt-2 text-3xl font-extrabold tracking-[0.08em] text-white">{testMode ? "000000" : merchantCode}</p>
-            <p className="mt-1 text-xs text-white/55">Mobile Money · Rwanda</p>
-            {!testMode && <p className="mt-3 text-sm font-semibold text-[#F2A66F]">{plan === "monthly" ? "500 RWF" : "5,000 RWF"} <span className="font-normal text-white/60">{rw ? "ugomba kohereza" : "to send"}</span></p>}
-          </div>
-          {!testMode && <Button type="button" variant="outline" className="h-11 shrink-0 rounded-md border-white/20 bg-white text-[#29231F] hover:bg-[#F7EDE5]" onClick={() => void copyNumber()}>
-            <Copy className="size-4" /> {copied ? (rw ? "Byakoporowe" : "Copied") : (rw ? "Koporora kode" : "Copy merchant code")}
-          </Button>}
-        </div>
-        {!testMode && <p className="mt-4 text-xs leading-5 text-white/55">{rw ? "Umaze kwishyura, subira ku rubuga ukomeze intambwe ya gatatu." : "After completing the transfer on your phone, return here and continue to step three."}</p>}
-      </section>
-
-      <section id="payment-form" className="scroll-mt-4 overflow-hidden rounded-md border border-[#ded4ca] bg-white p-5  sm:p-7">
-        <div className="flex items-start gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-md bg-[#E9F3ED] text-sm font-extrabold text-[#2F7B5A]">03</span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2F7B5A]">{rw ? "Intambwe ya gatatu" : "Step three"}</p>
-            <h3 className="mt-1 text-xl font-bold">{rw ? "Emeza ko wishyuye" : "Submit your payment details"}</h3>
-            <p className="mt-1 text-sm leading-5 text-[#5c5048]">{rw ? "Tumenyeshe amazina na nimero wakoresheje kugira ngo tugenzure ubwishyu." : "Tell us the name and phone number used for the transfer so our team can verify it."}</p>
-          </div>
-        </div>
-
-        <div className="mt-6">
-          {receiptToken ? (
+            {receiptToken ? (
             <div className="rounded-sm border border-[#ded4ca] bg-[#f1ebe3] p-4">
               <div role="status" aria-live="polite">
                 <Clock3 aria-hidden="true" className="mb-3 size-6 text-[#B75B1D]" />
