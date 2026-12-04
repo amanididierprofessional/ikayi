@@ -187,19 +187,12 @@ function AdminPage() {
       if (!client) throw new Error("Cloud unavailable");
       const params = { p_payment_id: id, p_requested_at: requestedAt };
       const firstReview = await client.rpc("confirm_browser_backup_pin", { ...params, p_code: null });
-      if (firstReview.error && firstReview.error.code !== "PGRST202") throw firstReview.error;
-      if (firstReview.data === "verification_required") {
-        const code = window.prompt("Contact the PIN number saved on this payment. Ask for the verification code shown on the customer's screen and enter it here.");
-        if (code === null) return;
-        const result = await client.rpc("confirm_browser_backup_pin", { ...params, p_code: code.trim().toLowerCase() });
-        if (result.error) throw result.error;
-        if (result.data !== "confirmed") {
-          setReviewMessage("Could not verify the code. Check it with the customer and try again.");
-          return;
-        }
-      } else {
+      if (firstReview.error) throw firstReview.error;
+      if (firstReview.data === "original_receipt") {
         const result = await client.rpc("review_backup_pin_resend", { ...params, p_mark_sent: false });
         if (result.error || result.data?.in_page !== true) throw new Error("In-page request unavailable");
+      } else if (firstReview.data !== "confirmed") {
+        throw new Error("Browser request unavailable");
       }
       setReviewMessage("Confirmed. The customer can see their PIN on Ikayi.");
     } catch {
@@ -346,7 +339,7 @@ function AdminPage() {
               {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
               {tab === "resend" ? (
                 <div className="space-y-3">
-                  <p className="text-sm">Verify the original MoMo payment before confirming. The same PIN will reappear on the customer’s page.</p>
+                  <p className="text-sm">Verify the requester using the contact saved on the original payment before confirming. The same PIN will reappear on the customer’s page.</p>
                   {state.pinHelpError ? <p role="alert" className="text-sm">Could not load resend requests.</p> : (
                     <ul className="divide-y divide-[#dfe2e5]">
                       {state.activePlans.filter((plan) => plan.pin_resend_requested_at).map((plan) => (
@@ -362,7 +355,7 @@ function AdminPage() {
                             <p>Requested: {new Date(plan.pin_resend_requested_at!).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
                             <p>Expires: {new Date(plan.expires_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
                             <Button type="button" className="mt-2 rounded-md bg-[#b44214] text-white hover:bg-[#943611]" disabled={Boolean(reviewing || issuedPin)} onClick={() => {
-                              if (plan.pin_resend_requested_at && window.confirm("Have you verified the original MoMo payment?")) {
+                              if (plan.pin_resend_requested_at) {
                                 void reviewResend(plan.id, plan.pin_resend_requested_at);
                               }
                             }}>Confirm</Button>
