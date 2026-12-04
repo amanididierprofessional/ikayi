@@ -26,10 +26,10 @@ const receiptStorageKey = "ikayi.backupPaymentReceipt";
 
 const testMode = !merchantCode || merchantCode === "TEST-ONLY" || merchantCode === "000000";
 
-function CloudBackupPage() {
+export function CloudBackupPage({ embedded = false, language }: { embedded?: boolean; language?: "rw" | "en" } = {}) {
   const navigate = useNavigate();
   const { lang } = useI18n();
-  const rw = lang === "rw";
+  const rw = (language ?? lang) === "rw";
   const [plan, setPlan] = useState<BackupPlan>("monthly");
   const [busy, setBusy] = useState(false);
   const [contactPhoneInvalid, setContactPhoneInvalid] = useState(false);
@@ -157,8 +157,8 @@ function CloudBackupPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#faf8f4] text-[#241b15]">
-      <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 border-b border-[#ded4ca] px-4 py-4 sm:px-6">
+    <div className={embedded ? "text-[#241b15]" : "min-h-dvh bg-[#faf8f4] text-[#241b15]"}>
+      {!embedded && <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 border-b border-[#ded4ca] px-4 py-4 sm:px-6">
         <Link to="/welcome" className="flex items-center gap-2.5">
           <img src={logo} alt="" width="40" height="40" decoding="async" fetchPriority="high" className="size-10 rounded-md" />
           <span className="font-bold tracking-tight">Ikayi Yange</span>
@@ -166,11 +166,11 @@ function CloudBackupPage() {
         <Link to="/welcome" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5c5048] hover:text-foreground">
           <ArrowLeft className="size-4" /> {rw ? "Subira" : "Back"}
         </Link>
-      </header>
+      </header>}
 
-      <main className="mx-auto max-w-5xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Cloud Backup</h1>
-        <div className="mt-5 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+      <div className={embedded ? "" : "mx-auto max-w-5xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8"}>
+        {!embedded && <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Cloud Backup</h1>}
+        <div className={embedded ? "grid gap-3" : "mt-5 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"}>
           {!receiptToken && (
             <aside className="space-y-4">
               <fieldset className="min-w-0 space-y-2">
@@ -269,7 +269,7 @@ function CloudBackupPage() {
           )}
           </section>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
