@@ -49,7 +49,7 @@ export async function submitCloudBackupPayment(input: {
 }
 
 export type PaymentReceipt = {
-  status: "pending" | "verified" | "rejected" | "expired";
+  status: "pending" | "verified" | "rejected" | "expired" | "resend_pending";
   pin: string | null;
   expires_at: string | null;
 };
