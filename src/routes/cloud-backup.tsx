@@ -39,6 +39,8 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
   const [claimedPin, setClaimedPin] = useState<{ pin: string; expires_at: string } | null>(null);
   const [claimError, setClaimError] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [requestingResend, setRequestingResend] = useState(false);
+  const [resendError, setResendError] = useState(false);
   const [recovering, setRecovering] = useState(startWithRecovery);
   const [receiptLoaded, setReceiptLoaded] = useState(false);
   const [startingNewPlan, setStartingNewPlan] = useState(false);
@@ -125,6 +127,23 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
       setClaimError(true);
     } finally {
       setClaiming(false);
+    }
+  }
+
+  async function requestInPageResend() {
+    if (!receiptToken || requestingResend) return;
+    setRequestingResend(true);
+    setResendError(false);
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { data, error } = await client.rpc("request_in_page_backup_pin_resend", { p_token: receiptToken });
+      if (error || data !== true) throw new Error("Request unavailable");
+      setReceipt({ status: "resend_pending", pin: null, expires_at: receipt?.expires_at ?? null });
+    } catch {
+      setResendError(true);
+    } finally {
+      setRequestingResend(false);
     }
   }
 
@@ -269,6 +288,7 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
                 <Clock3 aria-hidden="true" className="mb-3 size-6 text-[#B75B1D]" />
                 <h4 ref={statusHeading} tabIndex={-1} className="text-lg font-bold">
                   {receiptError ? (rw ? "Ntitwashoboye kureba ubusabe" : "Could not check payment status")
+                    : receipt?.status === "resend_pending" ? (rw ? "Ubusabe bwa PIN burategereje kwemezwa" : "PIN resend pending")
                     : receipt?.status === "verified" ? (rw ? "Ubwishyu bwemejwe" : "Payment approved")
                     : receipt?.status === "rejected" ? (rw ? "Ubwishyu ntibwemejwe" : "Payment was not approved")
                     : receipt?.status === "expired" ? (rw ? "Gahunda yararangiye" : "Plan expired")
@@ -284,10 +304,18 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
                     {receipt.expires_at && <p className="mt-2 text-sm">{rw ? "Irangira" : "Expires"} {new Date(receipt.expires_at).toLocaleString(rw ? "rw-RW" : "en-RW", { timeZone: "Africa/Kigali" })}</p>}
                     <p className="mt-2 text-sm">{rw ? "Bika PIN yawe ahantu hizewe." : "Keep your PIN somewhere safe."}</p>
                   </>
+                ) : receipt?.status === "resend_pending" ? (
+                  <p className="mt-2 text-sm">{rw ? "PIN yawe izongera kugaragara hano Amawi niyemeza ubusabe." : "Your PIN will reappear here after Amawi confirms your request."}</p>
                 ) : receipt?.status === "pending" ? (
                   <p className="mt-2 text-sm">{rw ? "Amawi iragenzura ubwishyu bwawe. PIN izagaragara hano ubwishyu nibwemezwa. Ushobora kugaruka kuri iyi paji ukoresheje iyi browser." : "Amawi is checking your payment. Your PIN will appear here after approval. You can return to this page in the same browser."}</p>
                 ) : null}
               </div>
+              {receipt?.status === "verified" && !receiptError && recovering && (
+                <Button type="button" disabled={requestingResend} className="mt-4 rounded-sm bg-[#af3c12] text-white" onClick={() => void requestInPageResend()}>
+                  {requestingResend ? (rw ? "Tegereza…" : "Submitting…") : (rw ? "Saba kongera kubona PIN" : "Request PIN resend")}
+                </Button>
+              )}
+              {resendError && recovering && <p role="alert" className="mt-2 text-sm text-[#a12720]">{rw ? "Ubusabe ntibwoherejwe. Ongera ugerageze." : "Could not submit the resend request. Try again."}</p>}
               {receipt?.status === "verified" && !receiptError && !recovering && (
                 <Button type="button" className="mt-4 h-auto min-h-11 whitespace-normal rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]" onClick={() => {
                   retryToken.current = "";
