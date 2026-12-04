@@ -35,10 +35,6 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
   const [busy, setBusy] = useState(false);
   const [contactPhoneInvalid, setContactPhoneInvalid] = useState(false);
   const [receiptToken, setReceiptToken] = useState("");
-  const [claimToken, setClaimToken] = useState("");
-  const [claimedPin, setClaimedPin] = useState<{ pin: string; expires_at: string } | null>(null);
-  const [claimError, setClaimError] = useState(false);
-  const [claiming, setClaiming] = useState(false);
   const [requestingResend, setRequestingResend] = useState(false);
   const [resendError, setResendError] = useState(false);
   const [recovering, setRecovering] = useState(startWithRecovery);
@@ -103,31 +99,6 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
     setReceiptToken("");
     setReceipt(null);
     setReceiptError(false);
-  }
-
-  useEffect(() => {
-    if (embedded) return;
-    const token = new URLSearchParams(window.location.hash.slice(1)).get("recover");
-    if (token && /^[a-f0-9]{64}$/.test(token)) setClaimToken(token);
-  }, [embedded]);
-
-  async function claimPin() {
-    if (!claimToken || claiming || claimedPin) return;
-    setClaiming(true);
-    setClaimError(false);
-    try {
-      const client = await ensureSupabase();
-      if (!client) throw new Error("Cloud unavailable");
-      const { data, error } = await client.rpc("claim_backup_pin_resend", { p_token: claimToken });
-      if (error || !data || !/^\d{5}$/.test(data.pin) || typeof data.expires_at !== "string") throw new Error("Link unavailable");
-      setClaimedPin(data);
-      setClaimToken("");
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    } catch {
-      setClaimError(true);
-    } finally {
-      setClaiming(false);
-    }
   }
 
   async function requestInPageResend() {
@@ -212,30 +183,6 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
     }
   }
 
-  if (claimToken || claimedPin) {
-    return (
-      <main className="min-h-dvh bg-[#faf8f4] px-4 py-8 text-[#241b15]">
-        <section className="mx-auto max-w-md rounded-sm border border-[#ded4ca] bg-white p-5">
-          <h1 className="text-xl font-bold">{rw ? "PIN ya Cloud Backup" : "Cloud Backup PIN"}</h1>
-          {claimedPin ? (
-            <>
-              <p className="mt-4 text-3xl font-bold tracking-widest">{claimedPin.pin}</p>
-              <p className="mt-2 text-sm">{rw ? "Irangira" : "Expires"} {new Date(claimedPin.expires_at).toLocaleString(rw ? "rw-RW" : "en-RW", { timeZone: "Africa/Kigali" })}</p>
-              <p className="mt-2 text-sm">{rw ? "Bika PIN yawe ahantu hizewe." : "Keep your PIN somewhere safe."}</p>
-            </>
-          ) : (
-            <>
-              <Button type="button" disabled={claiming} className="mt-4 min-h-11 rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]" onClick={() => void claimPin()}>
-                {claiming ? (rw ? "Tegereza…" : "Loading…") : (rw ? "Reba PIN yawe" : "Show your PIN")}
-              </Button>
-              {claimError && <p role="alert" className="mt-3 text-sm text-[#a12720]">{rw ? "Iyi link ntishoboye gufungura PIN. Ongera ugerageze cyangwa usabe indi." : "This link couldn’t open your PIN. Try again or request a new link."}</p>}
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
-
   return (
     <div className={embedded ? "text-[#241b15]" : "min-h-dvh bg-[#faf8f4] text-[#241b15]"}>
       {!embedded && <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 border-b border-[#ded4ca] px-4 py-4 sm:px-6">
@@ -281,7 +228,7 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
             {recovering && !receiptLoaded ? (
               <p role="status">{rw ? "Turareba ubusabe bwawe…" : "Checking your request…"}</p>
             ) : recovering && !showingReceipt ? (
-              <PinHelpForm rw={rw} />
+              <p>{rw ? "Fungura uru rubuga muri browser wakoresheje wohereza ubusabe bwa Cloud Backup." : "Open this page in the browser you used to submit your Cloud Backup payment."}</p>
             ) : showingReceipt ? (
             <div className="rounded-sm border border-[#ded4ca] bg-[#f1ebe3] p-4">
               <div role="status" aria-live="polite">
@@ -384,44 +331,3 @@ export function CloudBackupPage({ embedded = false, language, startWithRecovery 
   );
 }
 
-function PinHelpForm({ rw }: { rw: boolean }) {
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
-
-  async function submitHelp(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (status === "sending") return;
-    const data = new FormData(event.currentTarget);
-    setStatus("sending");
-    try {
-      const client = await ensureSupabase();
-      if (!client) throw new Error("Cloud unavailable");
-      const { error } = await client.rpc("submit_backup_pin_help", {
-        p_name: String(data.get("name") ?? "").trim(),
-        p_phone: String(data.get("phone") ?? "").trim(),
-      });
-      if (error) throw error;
-      setStatus("sent");
-    } catch {
-      setStatus("error");
-    }
-  }
-
-  if (status === "sent") return <p role="status">{rw ? "Ubusabe bwoherejwe. Amawi izabugenzura." : "Request submitted. Amawi will review it."}</p>;
-
-  return (
-    <form className="space-y-4" onSubmit={submitHelp}>
-      <label className="block space-y-2 text-sm font-semibold">
-        {rw ? "Amazina yo kuri MoMo" : "MoMo account holder name"}
-        <Input required minLength={2} maxLength={120} name="name" autoComplete="name" className="h-12 bg-white text-base text-[#241b15]" />
-      </label>
-      <label className="block space-y-2 text-sm font-semibold">
-        {rw ? "Nimero wakoresheje wishyura" : "Phone number used to pay"}
-        <Input required name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="07[0-9]{8}" placeholder="07XXXXXXXX" className="h-12 bg-white text-base text-[#241b15]" />
-      </label>
-      <Button type="submit" disabled={status === "sending"} className="min-h-11 rounded-sm bg-[#af3c12] text-white hover:bg-[#89300f]">
-        {rw ? "Ohereza ubusabe" : "Submit help request"}
-      </Button>
-      {status === "error" && <p role="alert" className="text-sm text-[#a12720]">{rw ? "Kohereza ubusabe byanze. Ongera ugerageze." : "Could not submit your request. Try again."}</p>}
-    </form>
-  );
-}
