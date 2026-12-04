@@ -235,7 +235,12 @@ export function SettingsPage() {
             </p>
             <div className="mt-3 space-y-2">
               <label htmlFor="ikayi-device-pair-code" className="block text-xs font-semibold">{rw ? "Kode yo guhuza telefone" : "Phone pairing code"}</label>
-              <Input id="ikayi-device-pair-code" value={pairCode} onChange={(event) => setPairCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 5))} autoCapitalize="characters" autoComplete="off" maxLength={5} inputMode="numeric" placeholder="00000" className="h-12 rounded-xl border-white/40 bg-white text-center font-mono text-lg font-bold tracking-[0.22em] text-[#382B24] placeholder:text-[#A88D7A]" />
+              <Input id="ikayi-device-pair-code" aria-describedby="ikayi-backup-pin-help" value={pairCode} onChange={(event) => setPairCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 5))} autoCapitalize="characters" autoComplete="off" maxLength={5} inputMode="numeric" placeholder="00000" className="h-12 rounded-xl border-white/40 bg-white text-center font-mono text-lg font-bold tracking-[0.22em] text-[#382B24] placeholder:text-[#A88D7A]" />
+              <p id="ikayi-backup-pin-help" className="text-xs leading-5 text-white/95">
+                {rw
+                  ? "Kugira ngo ubone PIN ya Cloud Backup, jya ku rubuga rwemewe rwa Ikayi Yange."
+                  : "To get a Cloud Backup PIN, visit the official Ikayi Yange website."}
+              </p>
               <Button type="button" variant="secondary" className="h-11 w-full rounded-full font-semibold" disabled={pairing || !online || pairCode.length !== 5} onClick={() => void linkPremiumPhone()}>
                 {pairing ? (rw ? "Birahuza…" : "Linking…") : (rw ? "Huza telefone" : "Link this phone")}
               </Button>
