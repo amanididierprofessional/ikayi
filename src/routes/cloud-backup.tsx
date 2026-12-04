@@ -181,7 +181,7 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
                 {(["monthly", "yearly"] as const).map((option) => (
                   <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border bg-white px-3 py-2 text-sm ${plan === option ? "border-[#af3c12]" : "border-[#cfc3b8]"}`}>
                     <input type="radio" name="backup-plan" checked={plan === option} onChange={() => setPlan(option)} className="size-4 accent-[#af3c12]" />
-                    <span className="font-semibold">{option === "monthly" ? (rw ? "Buri kwezi" : "Monthly") : (rw ? "Buri mwaka" : "Yearly")}</span>
+                    <span className="font-semibold">{option === "monthly" ? (rw ? "Ishyura ukwezi" : "Pay for a month") : (rw ? "Ishyura umwaka" : "Pay for a year")}</span>
                     <span className="ml-auto shrink-0 tabular-nums">{option === "monthly" ? "500 RWF" : "5,000 RWF"}</span>
                   </label>
                 ))}
@@ -271,7 +271,7 @@ export function CloudBackupPage({ embedded = false, language }: { embedded?: boo
               </label>
               <div className="rounded-md bg-[#f1ebe3] px-4 py-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#5c5048]">{rw ? "Gahunda wahisemo" : "Selected plan"}</p>
-                <p className="mt-1 font-bold">{plan === "monthly" ? (rw ? "500 RWF · Buri kwezi" : "500 RWF · Monthly") : (rw ? "5.000 RWF · Buri mwaka" : "5,000 RWF · Yearly")}</p>
+                <p className="mt-1 font-bold">{plan === "monthly" ? (rw ? "500 RWF · Ishyura ukwezi" : "500 RWF · One month") : (rw ? "5.000 RWF · Ishyura umwaka" : "5,000 RWF · One year")}</p>
               </div>
               <Button type="submit" disabled={busy} className="h-12 w-full rounded-md bg-[#af3c12] px-3 text-sm font-bold text-white hover:bg-[#89300f]">
                 {busy ? (rw ? "Birimo koherezwa…" : "Submitting…") : testMode ? (rw ? "Ohereza ubusabe bw’igerageza" : "Submit test request") : (rw ? "Nishyuye — emeza ubwishyu" : "I've paid — submit for verification")}
