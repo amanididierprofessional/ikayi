@@ -61,4 +61,4 @@ Each device records page views locally and uploads at most once per day when onl
 2. Redeploy the `device-pairing` Edge Function immediately after the SQL. Deploy these together because the migration drops the old two-argument RPC and the updated function calls the new three-argument RPC.
 3. Release the rebuilt APK after both Supabase updates. The old APK cannot activate a plan because it sends no payment phone.
 
-To unblock a phone, call `unblock_paid_backup_phone` from an authenticated Google backup admin session with the original MoMo phone as `p_phone`. A Supabase owner can also delete the matching normalized phone row from `private.paid_backup_phone_guard` in the dashboard.
+To unblock a phone, open **Admin → Payments → Blocked PIN numbers** and click **Unblock** next to the number. For troubleshooting, call `unblock_paid_backup_phone` from an authenticated Google backup admin session with the original MoMo phone as `p_phone`. A Supabase owner can also delete the matching normalized phone row from `private.paid_backup_phone_guard` in the dashboard.

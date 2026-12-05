@@ -100,4 +100,20 @@ $$;
 revoke all on function public.unblock_paid_backup_phone(text) from public, anon, authenticated;
 grant execute on function public.unblock_paid_backup_phone(text) to authenticated;
 
+create or replace function public.list_blocked_paid_backup_phones()
+returns table (phone text, blocked_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if public.has_google_backup_admin_access() is distinct from true then
+    raise exception 'admin_required' using errcode = '42501';
+  end if;
+  return query
+    select g.phone, g.blocked_at from private.paid_backup_phone_guard g
+    where g.blocked_at is not null
+    order by g.blocked_at desc, g.phone;
+end;
+$$;
+revoke all on function public.list_blocked_paid_backup_phones() from public, anon, authenticated;
+grant execute on function public.list_blocked_paid_backup_phones() to authenticated;
+
 commit;
