@@ -89,6 +89,52 @@ Deno.serve(async (request) => {
     return json({ code, expires_in: 600 });
   }
 
+  if (payload?.action === "redeem_paid_backup") {
+    const pin = typeof payload.pin === "string" ? payload.pin : "";
+    if (!/^\d{5}$/.test(pin)) return json({ error: "invalid_or_expired_code" }, 400);
+
+    const source = request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-real-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const { data: backup, error: lookupError } = await admin.rpc("resolve_paid_backup_pin", {
+      p_pin: pin,
+      p_source_digest: await hashCode(`${serviceKey}:paid-backup:${source}`),
+    });
+    if (lookupError || !backup) return json({ error: "pairing_service_not_ready" }, 503);
+    if (backup.error === "too_many_attempts") return json({ error: backup.error }, 429);
+    if (backup.error) return json({ error: "invalid_or_expired_code" }, 400);
+
+    let userId = backup.user_id;
+    if (!userId) {
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email: backup.email,
+        email_confirm: true,
+        app_metadata: { ikayi_backup_id: backup.backup_id },
+      });
+      if (createError || !created.user) return json({ error: "try_again" }, 409);
+      userId = created.user.id;
+    }
+
+    const { error: accessError } = await admin.from("cloud_backup_access").upsert({
+      user_id: userId,
+      plan: backup.plan,
+      status: "active",
+      expires_at: backup.expires_at,
+      updated_at: new Date().toISOString(),
+    });
+    if (accessError) return json({ error: "pairing_service_not_ready" }, 503);
+
+    // Generate a one-use Auth token internally. Customers only enter their paid PIN.
+    const { data: link, error: linkError } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: backup.email,
+    });
+    if (linkError || link?.user?.id !== userId || !link.properties?.hashed_token) {
+      return json({ error: "could_not_issue_device_session" }, 503);
+    }
+    return json({ token_hash: link.properties.hashed_token });
+  }
+
   if (payload?.action === "redeem") {
     const forwardedFor = request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const ipHash = await hashCode(`${serviceKey}:${forwardedFor}`);
