@@ -86,8 +86,8 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="ikayi-tab-page px-4 pb-40 pt-3" key={path} data-slide={slide}>{children}</main>
-      <nav className="bottom-nav" aria-label={lang === "rw" ? "Paji" : "Main navigation"}>
-        <span className="bottom-nav-indicator" aria-hidden="true" style={{ transform: `translateX(${Math.max(activeIndex, 0) * 100}%)` }} />
+      <nav ref={navRef} className="bottom-nav" aria-label={lang === "rw" ? "Paji" : "Main navigation"}>
+        <span className={`bottom-nav-indicator ${indicatorMoving ? "is-moving" : ""}`} aria-hidden="true" style={indicator} />
         {tabs.map(({ to, label, icon: Icon }, index) => {
           const active = to === "/" ? path === "/" : path.startsWith(to);
           return <Link ref={(node) => { linkRefs.current[index] = node; }} key={to} to={to} data-guide-target={to === "/" ? "customers" : to === "/i-owe" ? "suppliers" : "settings"} aria-label={label} aria-current={active ? "page" : undefined} className={`bottom-nav-link ${active ? "is-active" : ""}`}><span className="bottom-nav-link-content"><Icon className={`size-5 shrink-0 ${active ? "stroke-[2.25]" : ""}`} /><span className="truncate leading-none">{label}</span></span></Link>;

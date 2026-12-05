@@ -109,6 +109,7 @@ export function AndroidOnboarding({ children }: { children: ReactNode }) {
           <img ref={logo} src="/feather-app-icon-192.png" alt="" width="88" height="88" />
           <h1>Ikayi Yange</h1>
           <p>Bika amadeni n'inguzanyo bitakugoye</p>
+          <div className="ikayi-startup-track"><span className="is-loading" /></div>
         </div>
       )}
       {active && (

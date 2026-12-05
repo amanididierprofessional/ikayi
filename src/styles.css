@@ -414,6 +414,11 @@ html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: 
   transition: transform 680ms cubic-bezier(.45, 0, .2, 1);
 }
 .ikayi-android-intro[data-leaving] { transform: translate3d(0, -105%, 0); }
+.ikayi-android-intro .ikayi-startup-track {
+  width: min(176px, 65vw);
+  background: rgb(255 255 255 / 28%);
+}
+.ikayi-android-intro .ikayi-startup-track span { background: #fff; }
 .ikayi-android-intro img { animation: ikayi-feather-arrive 1150ms cubic-bezier(.37, .02, .28, 1) both; }
 .ikayi-android-intro h1 { margin: 6px 0 0; font-size: clamp(1.85rem, 7vw, 2.5rem); font-weight: 800; animation: ikayi-intro-copy 460ms 960ms ease-out both; }
 .ikayi-android-intro p { margin: 0; animation: ikayi-intro-copy 330ms 1200ms ease-out both; }

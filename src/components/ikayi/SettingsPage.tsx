@@ -8,41 +8,13 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { clearDevice } from "@/lib/credit-db";
 import { downloadCreditReport } from "@/lib/credit-report";
 import { useI18n } from "@/lib/i18n";
-import { fullSync } from "@/lib/sync";
+import { fullSync, readAutoSync, readLastSync, requestAutoSync, SYNC_COMPLETED_EVENT } from "@/lib/sync";
 import { supabaseConfigured } from "@/lib/supabase";
 import { useConnectivity } from "@/hooks/use-connectivity";
 import { getCloudBackupAccess, type CloudBackupAccess } from "@/lib/cloud-backup";
 import { ensureSupabase } from "@/lib/supabase";
 
-const LAST_SYNC_KEY = "ikayi-last-sync-at";
 const AUTO_SYNC_KEY = "ikayi-sync-mode";
-
-function readAutoSync(): boolean {
-  try {
-    return localStorage.getItem(AUTO_SYNC_KEY) === "auto";
-  } catch {
-    return false;
-  }
-}
-
-function readLastSync(): number | null {
-  try {
-    const v = localStorage.getItem(LAST_SYNC_KEY);
-    if (!v) return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeLastSync(ts: number) {
-  try {
-    localStorage.setItem(LAST_SYNC_KEY, String(ts));
-  } catch {
-    /* */
-  }
-}
 
 export function SettingsPage() {
   const { t, lang } = useI18n();
@@ -76,7 +48,10 @@ export function SettingsPage() {
 
   useEffect(() => {
     void getCloudBackupAccess().then(setBackupAccess);
-    setLastSync(readLastSync());
+    const updateLastSync = () => setLastSync(readLastSync());
+    updateLastSync();
+    window.addEventListener(SYNC_COMPLETED_EVENT, updateLastSync);
+    return () => window.removeEventListener(SYNC_COMPLETED_EVENT, updateLastSync);
   }, []);
 
   const linkPremiumPhone = useCallback(async () => {
@@ -107,6 +82,7 @@ export function SettingsPage() {
       setBackupAccess(access);
       if (!access.active) throw new Error("This account does not have active Cloud Backup access");
       setPairCode("");
+      requestAutoSync();
       toast.success(rw ? "Telefone ihujwe na konti ya Premium." : "This phone is now linked to your Premium account.");
     } catch (error) {
       console.error(error);
@@ -132,9 +108,6 @@ export function SettingsPage() {
         toast.error(res.reason === "backup_not_active" ? (rw ? "Cloud backup ntirafungurwa kuri konti yawe." : "Cloud backup is not active on this account.") : (rw ? `Sync yananiwe: ${res.reason}` : `Sync failed: ${res.reason}`));
         return;
       }
-      const now = Date.now();
-      writeLastSync(now);
-      setLastSync(now);
       toast.success(t("syncDone"));
     } catch (e) {
       console.error(e);
@@ -210,6 +183,7 @@ export function SettingsPage() {
                   setAutoSync(on);
                   try {
                     localStorage.setItem(AUTO_SYNC_KEY, on ? "auto" : "manual");
+                    if (on) requestAutoSync();
                   } catch {
                     setAutoSync(readAutoSync());
                     toast.error(rw ? "Ihitamo ntiryabitswe" : "Could not save this setting");

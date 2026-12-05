@@ -15,7 +15,58 @@ async function sessionUserId(): Promise<string | null> {
   return data.session?.user?.id ?? null;
 }
 
-export async function fullSync(): Promise<SyncResult> {
+const LAST_SYNC_KEY = "ikayi-last-sync-at";
+export const SYNC_COMPLETED_EVENT = "ikayi-sync-completed";
+
+let syncInProgress: Promise<SyncResult> | undefined;
+let pendingAutoSync = false;
+let autoSyncTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function readAutoSync(): boolean {
+  try {
+    return localStorage.getItem("ikayi-sync-mode") !== "manual";
+  } catch {
+    return false;
+  }
+}
+
+export function readLastSync(): number | null {
+  try {
+    const timestamp = Number(localStorage.getItem(LAST_SYNC_KEY));
+    return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null;
+  } catch {
+    return null;
+  }
+}
+
+export function requestAutoSync() {
+  if (typeof window === "undefined" || !navigator.onLine || !readAutoSync()) return;
+  pendingAutoSync = true;
+  if (syncInProgress || autoSyncTimer !== undefined) return;
+  autoSyncTimer = setTimeout(() => {
+    autoSyncTimer = undefined;
+    if (!pendingAutoSync || !readAutoSync() || !navigator.onLine) return;
+    pendingAutoSync = false;
+    void fullSync().catch(console.error);
+  }, 350);
+}
+
+export function fullSync(): Promise<SyncResult> {
+  if (syncInProgress) return syncInProgress;
+  syncInProgress = syncCredit().then((result) => {
+    if (result.ok && typeof window !== "undefined") {
+      try { localStorage.setItem(LAST_SYNC_KEY, String(Date.now())); } catch { /* Optional status. */ }
+      window.dispatchEvent(new Event(SYNC_COMPLETED_EVENT));
+    }
+    return result;
+  }).finally(() => {
+    syncInProgress = undefined;
+    if (pendingAutoSync) requestAutoSync();
+  });
+  return syncInProgress;
+}
+
+async function syncCredit(): Promise<SyncResult> {
   if (!supabaseConfigured) return { ok: false, reason: "no_cloud" };
   if (typeof navigator !== "undefined" && !navigator.onLine) return { ok: false, reason: "offline" };
   const access = await getCloudBackupAccess();
@@ -29,7 +80,7 @@ export async function fullSync(): Promise<SyncResult> {
 
   const push = await pushCredit(userId);
   if (!push.ok) return push;
-  return pullCredit(userId, { force: true });
+  return pullCredit(userId);
 }
 
 export async function pushCredit(userId?: string): Promise<SyncResult> {
@@ -92,10 +143,7 @@ export async function pushCredit(userId?: string): Promise<SyncResult> {
   return { ok: true };
 }
 
-export async function pullCredit(
-  userId?: string,
-  opts?: { force?: boolean },
-): Promise<SyncResult> {
+async function pullCredit(userId: string): Promise<SyncResult> {
   const client = await ensureSupabase();
   if (!client || !supabaseConfigured) return { ok: false, reason: "no_cloud" };
   const uid = userId ?? (await sessionUserId());
@@ -115,50 +163,7 @@ export async function pullCredit(
   const remoteDebts = debtsRes.data ?? [];
   const remotePays = paymentsRes.data ?? [];
 
-  const localCount =
-    (await db.parties.count()) + (await db.debts.count()) + (await db.payments.count());
-  const shouldReplace = opts?.force || localCount === 0;
-
-  if (shouldReplace) {
-    await db.transaction("rw", db.parties, db.debts, db.payments, async () => {
-      await db.parties.clear();
-      await db.debts.clear();
-      await db.payments.clear();
-      if (remoteParties.length) {
-        await db.parties.bulkPut(
-          remoteParties.map((p: Record<string, unknown>) => ({
-            id: Number(p["local_id"]),
-            name: String(p["name"] ?? ""),
-            phone: String(p["phone"] ?? ""),
-            kind: (p["kind"] === "supplier" ? "supplier" : "customer") as "customer" | "supplier",
-            createdAt: p["created_at"] ? new Date(String(p["created_at"])).getTime() : Date.now(),
-          })),
-        );
-      }
-      if (remoteDebts.length) {
-        await db.debts.bulkPut(
-          remoteDebts.map((d: Record<string, unknown>) => ({
-            id: Number(d["local_id"]),
-            partyId: Number(d["party_local_id"]),
-            amount: Number(d["amount"]),
-            description: String(d["description"] ?? ""),
-            createdAt: d["created_at"] ? new Date(String(d["created_at"])).getTime() : Date.now(),
-            ...(d["due_days"] != null ? { dueDays: Number(d["due_days"]) } : {}),
-          })),
-        );
-      }
-      if (remotePays.length) {
-        await db.payments.bulkPut(
-          remotePays.map((p: Record<string, unknown>) => ({
-            id: Number(p["local_id"]),
-            partyId: Number(p["party_local_id"]),
-            amount: Number(p["amount"]),
-            createdAt: p["created_at"] ? new Date(String(p["created_at"])).getTime() : Date.now(),
-          })),
-        );
-      }
-    });
-  } else {
+  await db.transaction("rw", db.parties, db.debts, db.payments, async () => {
     for (const p of remoteParties) {
       const id = Number((p as { local_id: number }).local_id);
       if (!(await db.parties.get(id))) {
@@ -203,7 +208,7 @@ export async function pullCredit(
         });
       }
     }
-  }
+  });
 
   return { ok: true };
 }
