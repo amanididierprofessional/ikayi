@@ -1,5 +1,21 @@
--- Apply after backup_pin_payments.sql and cloud_backup_setup.sql.
+-- Apply after backup_pin_payments.sql and the core ledger schema.
 begin;
+
+create table if not exists public.cloud_backup_access (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  plan text not null check (plan in ('monthly', 'yearly')),
+  status text not null default 'active' check (status in ('active', 'expired', 'revoked')),
+  starts_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.cloud_backup_access enable row level security;
+grant select on public.cloud_backup_access to authenticated;
+grant select, insert, update on public.cloud_backup_access to service_role;
+
+drop policy if exists paid_backup_read_own on public.cloud_backup_access;
+create policy paid_backup_read_own on public.cloud_backup_access for select to authenticated
+  using ((select auth.uid()) = user_id);
 
 create table if not exists private.paid_backup_pin_attempts (
   attempted_at timestamptz not null default now(),
