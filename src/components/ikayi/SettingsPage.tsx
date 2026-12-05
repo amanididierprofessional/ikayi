@@ -86,8 +86,19 @@ export function SettingsPage() {
     if (!/^\d{5}$/.test(code)) { toast.error(rw ? "Andika kode y'imibare 5." : "Enter the 5-digit pairing code."); return; }
     setPairing(true);
     try {
-      const { data, error } = await client.functions.invoke("device-pairing", { body: { action: "redeem", code } });
-      if (error) throw error;
+      const { data, error } = await client.functions.invoke("device-pairing", { body: { action: "redeem_paid_backup", pin: code } });
+      if (error) {
+        const response = error.context instanceof Response ? error.context : undefined;
+        const failure = await response?.json().catch(() => null);
+        if (failure?.error === "invalid_or_expired_code") {
+          toast.error(rw ? "PIN ntiyemewe cyangwa yarangiye." : "This PIN is invalid or expired.");
+        } else if (response?.status === 429) {
+          toast.error(rw ? "Wagerageje kenshi. Tegereza iminota 15." : "Too many attempts. Try again in 15 minutes.");
+        } else {
+          toast.error(rw ? "Cloud Backup ntibashije gufunguka. Ongera ugerageze." : "Could not open Cloud Backup. Please try again.");
+        }
+        return;
+      }
       const tokenHash = typeof data?.token_hash === "string" ? data.token_hash : "";
       if (!tokenHash) throw new Error(data?.error || "Pairing code is invalid or expired");
       const { error: authError } = await client.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
@@ -99,7 +110,7 @@ export function SettingsPage() {
       toast.success(rw ? "Telefone ihujwe na konti ya Premium." : "This phone is now linked to your Premium account.");
     } catch (error) {
       console.error(error);
-      toast.error(rw ? "Kode ntiyemewe cyangwa yarangiye. Ongera ugerageze." : "That code is invalid, expired, or already used. Please try again.");
+      toast.error(rw ? "Cloud Backup ntibashije gufunguka. Ongera ugerageze." : "Could not open Cloud Backup. Please try again.");
     } finally {
       setPairing(false);
     }
