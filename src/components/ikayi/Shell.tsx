@@ -48,7 +48,9 @@ export function Shell({ children }: { children: ReactNode }) {
       const navRect = nav.getBoundingClientRect();
       const linkRect = link.getBoundingClientRect();
       const contentWidth = content.getBoundingClientRect().width;
-      const width = Math.min(contentWidth + 20, linkRect.width - 12);
+      const width = import.meta.env["VITE_NATIVE"] === "1"
+        ? linkRect.width
+        : Math.min(contentWidth + 20, linkRect.width - 12);
       setIndicator({
         left: linkRect.left - navRect.left + (linkRect.width - width) / 2,
         width,

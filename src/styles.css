@@ -479,6 +479,7 @@ html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: 
   box-shadow: var(--shadow-card);
 }
 .ikayi-native-interface .bottom-nav-indicator {
+  height: 58px;
   background: #ff9a58;
 }
 .ikayi-native-interface .bottom-nav-link {
