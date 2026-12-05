@@ -37,7 +37,7 @@ import {
 } from "@/lib/credit-db";
 import { useI18n, reminderText } from "@/lib/i18n";
 import { DeadlinePicker, isoToDueDays } from "@/components/ikayi/DeadlinePicker";
-import { fullSync } from "@/lib/sync";
+import { requestAutoSync } from "@/lib/sync";
 import { downloadCreditReport } from "@/lib/credit-report";
 import { maybeSendUsage, trackAction } from "@/lib/usage";
 
@@ -348,6 +348,7 @@ function CreditForm({ type, party, balance, kind, onDone }: { type: FormKind; pa
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const number = phone.trim();
     if ((type === "person" || type === "edit") && number && !/^07[0-9]{8}$/.test(number)) {
       setPhoneError(true);
@@ -370,15 +371,12 @@ function CreditForm({ type, party, balance, kind, onDone }: { type: FormKind; pa
       const analyticsAction = type === "person"
         ? (kind === "customer" ? "customer_added" : "supplier_added")
         : type === "debt" ? "debt_added" : type === "payment" ? "payment_recorded" : null;
-      if (analyticsAction) {
-        try { await trackAction(analyticsAction); await maybeSendUsage(); } catch { /* */ }
-      }
-      if (localStorage.getItem("ikayi-sync-mode") === "auto" && navigator.onLine) {
-        const syncResult = await fullSync();
-        if (!syncResult.ok) toast.message(`Saved locally; cloud sync pending: ${syncResult.reason}`);
-      }
       toast.success(t("save"));
       onDone();
+      requestAutoSync();
+      if (analyticsAction) {
+        void trackAction(analyticsAction).then(() => maybeSendUsage()).catch(console.error);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {

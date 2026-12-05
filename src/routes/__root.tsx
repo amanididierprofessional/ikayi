@@ -17,7 +17,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { maybeSendUsage, trackAppOpen, trackPageView } from "@/lib/usage";
-import { fullSync } from "@/lib/sync";
+import { requestAutoSync } from "@/lib/sync";
+import { useConnectivity } from "@/hooks/use-connectivity";
 
 function NotFoundComponent() {
   return (
@@ -114,6 +115,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const online = useConnectivity(nativeBuild);
 
   useEffect(() => {
     if (nativeBuild) return;
@@ -139,19 +141,28 @@ function RootComponent() {
   }, [path]);
 
   useEffect(() => {
-    const send = async () => {
-      await trackAppOpen();
-      await maybeSendUsage();
-      if (localStorage.getItem("ikayi-sync-mode") === "auto" && navigator.onLine) await fullSync();
+    const send = () => void trackAppOpen().then(() => maybeSendUsage()).catch(console.error);
+    const t = window.setTimeout(send, 400);
+    const onOnline = () => {
+      if (nativeBuild) requestAutoSync();
+      send();
     };
-    const t = window.setTimeout(() => void send(), 400);
-    const onOnline = () => void send();
     window.addEventListener("online", onOnline);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("online", onOnline);
     };
   }, []);
+
+  useEffect(() => {
+    if (!nativeBuild) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") requestAutoSync();
+    };
+    if (online) onVisible();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [online]);
 
   const ledgerTab = path === "/" || path === "/i-owe" || path === "/settings";
 

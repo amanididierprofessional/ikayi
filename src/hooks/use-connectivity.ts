@@ -73,17 +73,18 @@ function startConnectivityMonitor() {
   window.addEventListener("offline", scheduleOfflineConfirmation);
 }
 
-export function useConnectivity() {
+export function useConnectivity(enabled = true) {
   const [online, setOnline] = useState(cachedOnline);
 
   useEffect(() => {
+    if (!enabled) return;
     listeners.add(setOnline);
     setOnline(cachedOnline);
     startConnectivityMonitor();
     return () => {
       listeners.delete(setOnline);
     };
-  }, []);
+  }, [enabled]);
 
   return online;
 }
