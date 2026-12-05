@@ -1,7 +1,6 @@
 project_id = "tngyfjxkpwayctrprftq"
 
-# Pairing redemption is intentionally unauthenticated at the gateway.
-# The Edge Function validates the create action's bearer token itself and
-# validates redemption using a short-lived, one-time code.
+# Paid-PIN redemption is unauthenticated at the gateway. The database checks
+# the PIN and payment phone, blocks a phone after five wrong PINs, and rate-limits attempts.
 [functions.device-pairing]
 verify_jwt = false

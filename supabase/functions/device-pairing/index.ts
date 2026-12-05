@@ -91,16 +91,19 @@ Deno.serve(async (request) => {
 
   if (payload?.action === "redeem_paid_backup") {
     const pin = typeof payload.pin === "string" ? payload.pin : "";
-    if (!/^\d{5}$/.test(pin)) return json({ error: "invalid_or_expired_code" }, 400);
+    const phone = typeof payload.phone === "string" ? payload.phone : "";
+    if (!phone.trim() || phone.length > 20 || !/^\d{5}$/.test(pin)) return json({ error: "invalid_or_expired_code" }, 400);
 
     const source = request.headers.get("cf-connecting-ip") ||
       request.headers.get("x-real-ip") ||
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const { data: backup, error: lookupError } = await admin.rpc("resolve_paid_backup_pin", {
       p_pin: pin,
+      p_phone: phone,
       p_source_digest: await hashCode(`${serviceKey}:paid-backup:${source}`),
     });
     if (lookupError || !backup) return json({ error: "pairing_service_not_ready" }, 503);
+    if (backup.error === "phone_blocked") return json({ error: "phone_blocked" }, 423);
     if (backup.error === "too_many_attempts") return json({ error: backup.error }, 429);
     if (backup.error) return json({ error: "invalid_or_expired_code" }, 400);
 

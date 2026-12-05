@@ -44,6 +44,10 @@ export function SettingsPage() {
   const [autoSync, setAutoSync] = useState(readAutoSync);
   const [backupAccess, setBackupAccess] = useState<CloudBackupAccess | null>(null);
   const [pairCode, setPairCode] = useState("");
+  const [pairPhone, setPairPhone] = useState("");
+  const [phoneBlocked, setPhoneBlocked] = useState(false);
+  const phone = pairPhone.trim().replace(/[ ()-]/g, "");
+  const phoneValid = /^(07|[+]2507)[0-9]{8}$/.test(phone);
   const [pairing, setPairing] = useState(false);
 
   useEffect(() => {
@@ -59,14 +63,21 @@ export function SettingsPage() {
     if (!client) { toast.error(rw ? "Cloud ntateguwe" : "Cloud is not configured"); return; }
     const code = pairCode.replace(/[^0-9]/g, "");
     if (!/^\d{5}$/.test(code)) { toast.error(rw ? "Andika kode y'imibare 5." : "Enter the 5-digit pairing code."); return; }
+    if (!phoneValid) {
+      toast.error(rw ? "Andika nimero ya MoMo wakoresheje wishyura, itangira na 07 cyangwa +2507." : "Enter the MoMo phone number you paid with, starting with 07 or +2507.");
+      return;
+    }
+    setPhoneBlocked(false);
     setPairing(true);
     try {
-      const { data, error } = await client.functions.invoke("device-pairing", { body: { action: "redeem_paid_backup", pin: code } });
+      const { data, error } = await client.functions.invoke("device-pairing", { body: { action: "redeem_paid_backup", pin: code, phone } });
       if (error) {
         const response = error.context instanceof Response ? error.context : undefined;
         const failure = await response?.json().catch(() => null);
-        if (failure?.error === "invalid_or_expired_code") {
-          toast.error(rw ? "PIN ntiyemewe cyangwa yarangiye." : "This PIN is invalid or expired.");
+        if (response?.status === 423 && failure?.error === "phone_blocked") {
+          setPhoneBlocked(true);
+        } else if (failure?.error === "invalid_or_expired_code") {
+          toast.error(rw ? "PIN cyangwa nimero ya MoMo si byo, cyangwa PIN yarangiye." : "The PIN or MoMo phone number is incorrect, or the PIN has expired.");
         } else if (response?.status === 429) {
           toast.error(rw ? "Wagerageje kenshi. Tegereza iminota 15." : "Too many attempts. Try again in 15 minutes.");
         } else {
@@ -82,6 +93,7 @@ export function SettingsPage() {
       setBackupAccess(access);
       if (!access.active) throw new Error("This account does not have active Cloud Backup access");
       setPairCode("");
+      setPairPhone("");
       requestAutoSync();
       toast.success(rw ? "Telefone ihujwe na konti ya Premium." : "This phone is now linked to your Premium account.");
     } catch (error) {
@@ -90,7 +102,7 @@ export function SettingsPage() {
     } finally {
       setPairing(false);
     }
-  }, [pairCode, rw]);
+  }, [pairCode, phone, phoneValid, rw]);
 
   const doSync = useCallback(async () => {
     if (!supabaseConfigured) {
@@ -219,6 +231,8 @@ export function SettingsPage() {
                 : "Already paid and verified? Link this phone to your account using the pairing code from the Cloud Backup website page."}
             </p>
             <div className="mt-3 space-y-2">
+              <label htmlFor="ikayi-payment-phone" className="block text-xs font-semibold">{rw ? "Nimero wishyuriyeho (MoMo)" : "Phone number you paid with (MoMo)"}</label>
+              <Input id="ikayi-payment-phone" value={pairPhone} onChange={(event) => { setPairPhone(event.target.value); setPhoneBlocked(false); }} inputMode="tel" autoComplete="tel" placeholder="07XXXXXXXX" className="h-12 rounded-xl border-white/40 bg-white text-base text-[#382B24] placeholder:text-[#A88D7A]" />
               <label htmlFor="ikayi-device-pair-code" className="block text-xs font-semibold">{rw ? "Kode yo guhuza telefone" : "Phone pairing code"}</label>
               <Input id="ikayi-device-pair-code" aria-describedby="ikayi-backup-pin-help" value={pairCode} onChange={(event) => setPairCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 5))} autoCapitalize="characters" autoComplete="off" maxLength={5} inputMode="numeric" placeholder="00000" className="h-12 rounded-xl border-white/40 bg-white text-center font-mono text-lg font-bold tracking-[0.22em] text-[#382B24] placeholder:text-[#A88D7A]" />
               <p id="ikayi-backup-pin-help" className="text-xs leading-5 text-white/95">
@@ -226,9 +240,16 @@ export function SettingsPage() {
                   ? "Kugira ngo ubone PIN ya Cloud Backup, jya ku rubuga rwemewe rwa Ikayi Yange."
                   : "To get a Cloud Backup PIN, visit the official Ikayi Yange website."}
               </p>
-              <Button type="button" variant="secondary" className="h-11 w-full rounded-full font-semibold" disabled={pairing || !online || pairCode.length !== 5} onClick={() => void linkPremiumPhone()}>
+              <Button type="button" variant="secondary" className="h-11 w-full rounded-full font-semibold" disabled={pairing || !online || !phoneValid || pairCode.length !== 5} onClick={() => void linkPremiumPhone()}>
                 {pairing ? (rw ? "Birahuza…" : "Linking…") : (rw ? "Huza telefone" : "Link this phone")}
               </Button>
+              {phoneBlocked && (
+                <p role="alert" className="rounded-lg bg-white p-3 text-sm font-medium text-[#382B24]">
+                  {rw
+                    ? "Iyi nimero yafunzwe nyuma yo kwinjiza PIN itari yo inshuro 5. Koresha buto y’ubufasha iri muri iyi app utuvugishe."
+                    : "This phone number was blocked after five wrong PINs. Use the contact button in this app to reach us."}
+                </p>
+              )}
             </div>
           </div>
         )}
