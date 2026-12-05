@@ -262,6 +262,16 @@ export function SettingsPage() {
         </Button>
       </div>
 
+      <section className="space-y-2 rounded-2xl border bg-card p-4">
+        <h2 className="text-sm font-bold">{rw ? "Ibanga n’amakuru yawe" : "Privacy and your data"}</h2>
+        <a href="/privacy.html" className="block min-h-11 py-2 text-sm font-medium underline underline-offset-4">
+          {rw ? "Politiki y’ibanga" : "Privacy policy"}
+        </a>
+        <a href="/cloud-account-deletion.html" className="block min-h-11 py-2 text-sm font-medium underline underline-offset-4">
+          {rw ? "Saba gusiba konti ya Cloud Backup" : "Request Cloud Backup account deletion"}
+        </a>
+      </section>
+
       <section className="border-t pt-5">
         <p className="mb-3 text-center text-xs text-muted-foreground">{t("contactDev")}</p>
         <div className="flex justify-center gap-3">

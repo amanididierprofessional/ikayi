@@ -132,6 +132,8 @@ function WelcomePage() {
       </main>
       <footer className="flex w-full flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm sm:px-6">
         <span>Ikayi Yange</span>
+        <a href="/privacy.html" className="inline-flex min-h-11 items-center font-semibold underline">{rw ? "Politiki y’ibanga" : "Privacy policy"}</a>
+        <a href="/cloud-account-deletion.html" className="inline-flex min-h-11 items-center font-semibold underline">{rw ? "Saba gusiba konti ya Cloud Backup" : "Request Cloud Backup account deletion"}</a>
         <a href="https://wa.me/250796919900" className="inline-flex min-h-11 items-center font-semibold underline">{rw ? "Ubufasha kuri WhatsApp" : "Help on WhatsApp"}</a>
       </footer>
     </div>
