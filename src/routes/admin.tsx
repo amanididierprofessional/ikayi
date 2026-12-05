@@ -44,7 +44,7 @@ const PATH_LABELS: Record<string, string> = {
 function AdminPage() {
   const [section, setSection] = useState<"Payments" | "Analytics" | "Users">("Payments");
   const [analyticsView, setAnalyticsView] = useState<"Overview" | "Daily opens">("Overview");
-  const [tab, setTab] = useState<"pending" | "active" | "resend">("pending");
+  const [tab, setTab] = useState<"pending" | "active" | "resend" | "blocked">("pending");
   const [state, setState] = useState<State>({ status: "loading" });
   const [period, setPeriod] = useState<"7" | "30" | "90" | "365">("30");
   const [refreshTick, setRefreshTick] = useState(0);
@@ -305,7 +305,7 @@ function AdminPage() {
                 </Button>
               </div>
               <nav aria-label="Payment views" className="mb-4 flex flex-wrap gap-2 border-b border-[#dfe2e5] pb-3">
-                {(["pending", "active", "resend"] as const).map((view) => (
+                {(["pending", "active", "resend", "blocked"] as const).map((view) => (
                   <button
                     key={view}
                     type="button"
@@ -313,7 +313,7 @@ function AdminPage() {
                     onClick={() => setTab(view)}
                     className={`min-h-11 rounded-md px-4 text-sm font-semibold ${tab === view ? "bg-[#34261e] text-white" : "text-[#5d493b] hover:bg-[#f4e9dc]"}`}
                   >
-                    {view === "pending" ? "Pending" : view === "active" ? "Currently in plan" : "Resend PIN requests"}
+                    {view === "pending" ? "Pending" : view === "active" ? "Currently in plan" : view === "resend" ? "Resend PIN requests" : "Blocked PIN numbers"}
                   </button>
                 ))}
               </nav>
@@ -337,7 +337,9 @@ function AdminPage() {
                 </div>
               )}
               {reviewMessage && <p role="status" className="mb-3 rounded-md bg-[#f3eee5] p-3 text-xs">{reviewMessage}</p>}
-              {tab === "resend" ? (
+              {tab === "blocked" ? (
+                <BlockedPinNumbers refreshTick={refreshTick} />
+              ) : tab === "resend" ? (
                 <div className="space-y-3">
                   <p className="text-sm">Verify the requester using the contact saved on the original payment before confirming. The same PIN will reappear on the customer’s page.</p>
                   {state.pinHelpError ? <p role="alert" className="text-sm">Could not load resend requests.</p> : (
@@ -610,4 +612,81 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
 
 function Notice({ children }: { children: React.ReactNode }) {
   return <p className="rounded-2xl border bg-card p-4 text-center text-sm shadow-card">{children}</p>;
+}
+
+type BlockedPinNumber = { phone: string; blocked_at: string };
+
+function BlockedPinNumbers({ refreshTick }: { refreshTick: number }) {
+  const [numbers, setNumbers] = useState<BlockedPinNumber[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [unblocking, setUnblocking] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const client = await ensureSupabase();
+        if (!client) throw new Error("Cloud unavailable");
+        const { data, error } = await client.rpc("list_blocked_paid_backup_phones");
+        if (error) throw error;
+        if (!cancelled) {
+          setNumbers(data ?? []);
+          setLoadFailed(false);
+        }
+      } catch {
+        if (!cancelled) setLoadFailed(true);
+      }
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [refreshTick, reload]);
+
+  async function unblock(phone: string) {
+    if (unblocking) return;
+    if (!window.confirm(`Unblock ${phone} so this number can try its PIN again?`)) return;
+    setUnblocking(phone);
+    setMessage("");
+    try {
+      const client = await ensureSupabase();
+      if (!client) throw new Error("Cloud unavailable");
+      const { error } = await client.rpc("unblock_paid_backup_phone", { p_phone: phone });
+      if (error) throw error;
+      setNumbers((current) => current?.filter((number) => number.phone !== phone) ?? []);
+      setMessage(`${phone} was unblocked.`);
+      setReload((tick) => tick + 1);
+    } catch {
+      setMessage("Could not unblock this number. Try again.");
+    } finally {
+      setUnblocking(null);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {message && <p role="status" className="text-sm">{message}</p>}
+      {loadFailed ? (
+        <p role="alert" className="text-sm">Could not load blocked numbers. Try refreshing.</p>
+      ) : !numbers ? (
+        <p role="status" className="text-sm">Loading blocked numbers…</p>
+      ) : numbers.length === 0 ? (
+        <p className="text-sm">No blocked PIN numbers.</p>
+      ) : (
+        <ul className="divide-y divide-[#dfe2e5]">
+          {numbers.map(({ phone, blocked_at }) => (
+            <li key={phone} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+              <div>
+                <p className="font-semibold">{phone}</p>
+                <p>Blocked (Kigali) · {new Date(blocked_at).toLocaleString("en-RW", { timeZone: "Africa/Kigali" })}</p>
+              </div>
+              <Button type="button" variant="outline" disabled={unblocking !== null} onClick={() => void unblock(phone)}>
+                {unblocking === phone ? "Unblocking…" : "Unblock"}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
