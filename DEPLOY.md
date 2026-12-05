@@ -62,3 +62,24 @@ Each device records page views locally and uploads at most once per day when onl
 3. Release the rebuilt APK after both Supabase updates. The old APK cannot activate a plan because it sends no payment phone.
 
 To unblock a phone, open **Admin → Payments → Blocked PIN numbers** and click **Unblock** next to the number. For troubleshooting, call `unblock_paid_backup_phone` from an authenticated Google backup admin session with the original MoMo phone as `p_phone`. A Supabase owner can also delete the matching normalized phone row from `private.paid_backup_phone_guard` in the dashboard.
+
+### Google Play release
+
+- Keep package `com.ikayiyange.app`. In Play Console, verify which upload certificate is registered before creating or selecting an upload key.
+- In GitHub repository settings, configure Actions secrets `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_STORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD`, and `PLAY_UPLOAD_KEY_ALIAS`. The first is the base64-encoded binary upload keystore. Keep a secure backup of the original keystore and passwords outside the repository.
+- In **Actions → Android offline build → Run workflow**, select `main`, enable `play_bundle`, and enter a version code higher than any version already uploaded. The workflow signs and verifies an API 36 release bundle and publishes it as an Actions artifact. Upload `app-release.aab` from that artifact to the Play Console testing track.
+- Publish the website and verify that `/privacy.html` and `/cloud-account-deletion.html` load without signing in. Use those URLs for the Privacy policy and account deletion fields in Play Console.
+
+### Fulfill a Cloud Backup account deletion request
+
+Install `supabase/cloud_account_deletion.sql` once in Supabase SQL Editor. Applying it only defines the owner-only function. It deletes data only when explicitly called.
+
+When a request arrives through the public deletion page or support phone, verify the requester against the original payment or the contact number already recorded on the payment. Obtain explicit confirmation for the specific plan. If several plans use the same number, confirm the exact payment reference before proceeding. Never ask for the PIN.
+
+In the production SQL Editor, call the following only after verification, replacing the placeholders with the exact stored reference and MoMo payer number:
+
+```sql
+select public.delete_ikayi_cloud_account('VERIFIED_PAYMENT_REFERENCE', '07XXXXXXXX');
+```
+
+This removes the selected Cloud Backup account, its cloud ledger, and associated receipt and access data. On-device records are separate. Confirm completion through the support channel and explain any information retained under the privacy policy.
