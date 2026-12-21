@@ -1,9 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
-import { Cloud, Smartphone } from "lucide-react";
+import { Smartphone } from "lucide-react";
 const logo = "/feather-app-icon-transparent-1024.png";
-import { CloudBackupPage } from "./cloud-backup";
 import { cn } from "@/lib/utils";
 import { isNativePlatform } from "@/lib/app-mode";
 
@@ -14,7 +13,7 @@ export const Route = createFileRoute("/welcome")({
       {
         name: "description",
         content:
-          "Ikayi Yange ni application yo gucunga amadeni n'ubwishyu. Abandimo amadeni, abo ndimo amadeni, cloud sync. Ikora nta murandasi.",
+          "Ikayi Yange ni application yubuntu yo gucunga amadeni n'ubwishyu. Ikora nta murandasi.",
       },
       { property: "og:title", content: "Ikayi Yange | Ikayi y'amadeni yawe" },
       { property: "og:locale", content: "rw_RW" },
@@ -28,14 +27,8 @@ function WelcomePage() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<"rw" | "en">("rw");
   const rw = lang === "rw";
-  const [panel, setPanel] = useState<"install" | "backup" | "recovery">("install");
+  const [panel, setPanel] = useState<"install">("install");
   const panelHeading = useRef<HTMLHeadingElement>(null);
-  const backupOpen = panel !== "install";
-
-  function showPanel(next: "install" | "backup" | "recovery") {
-    setPanel(next);
-    window.requestAnimationFrame(() => panelHeading.current?.focus());
-  }
 
   useEffect(() => {
     if (Capacitor.isNativePlatform() || isNativePlatform()) {
@@ -56,7 +49,7 @@ function WelcomePage() {
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            <button type="button" onClick={() => showPanel("recovery")} aria-controls="welcome-side-panel" aria-pressed={panel === "recovery"} className="min-h-11 px-2 text-sm font-semibold underline underline-offset-4">{rw ? "Wibagiwe PIN?" : "Forgot PIN?"}</button>
+            
             <div className="inline-flex items-center gap-1 rounded-full border border-[#d5c7bb] bg-[#f0e9e1] p-1 shadow-sm" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
               {(["rw", "en"] as const).map((language) => (
                 <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#af3c12]", lang === language ? "bg-[#af3c12] text-white shadow-sm" : "text-[#5d4d43] hover:bg-white")}>
@@ -69,7 +62,7 @@ function WelcomePage() {
       </header>
       <main>
         <section className="grid w-full gap-4 px-3 py-5 sm:px-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
-          <div className={cn("min-w-0 rounded-sm border border-[#ded4ca] bg-white", backupOpen && "hidden lg:block")}>
+          <div className="min-w-0 rounded-sm border border-[#ded4ca] bg-white">
             <div className="p-5 sm:p-7">
               <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
                 {rw ? "Ikayi y’amadeni yawe, kuri telefone" : "Your credit book, on your phone"}
@@ -78,11 +71,8 @@ function WelcomePage() {
                 {rw ? "Andika kandi ukurikirane amadeni y’iduka ryawe, n’igihe udafite murandasi." : "Record and track your shop’s debts, even when you’re offline."}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
-                <button type="button" onClick={() => showPanel("install")} aria-pressed={!backupOpen} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
+                <button type="button"  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
                   <Smartphone className="size-4" aria-hidden="true" /> {rw ? "Uko ushyiramo app" : "How to install"}
-                </button>
-                <button type="button" onClick={() => showPanel("backup")} aria-pressed={backupOpen} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm border border-[#766458] px-4 py-2 text-sm font-bold hover:bg-[#f1ebe3]">
-                  <Cloud className="size-4" aria-hidden="true" /> Cloud Backup
                 </button>
               </div>
             </div>
@@ -91,11 +81,10 @@ function WelcomePage() {
           <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#ded4ca] pb-3">
               <h2 ref={panelHeading} tabIndex={-1} id="welcome-panel-title" className="text-xl font-bold">
-                {backupOpen ? "Cloud Backup" : (rw ? "Shyiramo kuri Google Play" : "Install from Google Play")}
+                {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
               </h2>
-              {backupOpen && <button type="button" onClick={() => showPanel("install")} className="min-h-11 px-2 text-sm font-semibold underline">{rw ? "Subira" : "Back"}</button>}
             </div>
-            {backupOpen ? <CloudBackupPage key={panel} embedded language={lang} startWithRecovery={panel === "recovery"} /> : (
+            {(
               <>
                 <p className="text-sm text-[#5d4d43]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
                 <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
@@ -116,7 +105,6 @@ function WelcomePage() {
           </Link>
           <nav aria-label={rw ? "Aho wahera" : "Footer links"} className="flex flex-col items-center gap-3 text-center text-sm sm:items-start sm:text-left">
             <a href="/privacy.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Umutekano w'amakuru" : "Privacy policy"}</a>
-            <a href="/cloud-account-deletion.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Saba gusiba konti ya Cloud Backup" : "Request Cloud Backup account deletion"}</a>
             <a href="https://wa.me/250796919900" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Ubufasha kuri WhatsApp" : "Help on WhatsApp"}</a>
           </nav>
         </div>
