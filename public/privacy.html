@@ -1,83 +1,48 @@
 <!doctype html>
 <html lang="rw">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Umutekano w'amakuru | Ikayi Yange</title>
-  <link rel="icon" href="/feather-app-icon-192.png">
-  <style>
-    :root { color-scheme: light; background: #faf8f5; color: #291c15; font: 17px/1.7 system-ui, sans-serif; }
-    body { margin: 0; }
-    main { max-width: 760px; margin: auto; padding: 24px max(20px, env(safe-area-inset-right)) 48px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #ded4ca; padding-bottom: 16px; }
-    .brand { display: inline-flex; align-items: center; gap: 12px; }
-    img { border-radius: 9px; }
-    h1, h2 { line-height: 1.22; }
-    h1 { font-size: clamp(1.8rem, 7vw, 2.55rem); }
-    h2 { margin: 1.7em 0 .4em; font-size: 1.25rem; }
-    a { color: #8c3212; text-underline-offset: 3px; }
-    a:focus-visible, button:focus-visible { outline: 2px solid #8c3212; outline-offset: 4px; }
-    .language { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #ded4ca; border-radius: 999px; background: #f0e9e1; }
-    .language button { min-height: 36px; min-width: 48px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #5d4d43; font-weight: 800; cursor: pointer; }
-    .language button[aria-pressed="true"] { background: #af3c12; color: white; box-shadow: 0 1px 3px #291c1533; }
-    .action { display: inline-flex; align-items: center; min-height: 44px; padding: 2px 16px; background: #9d3612; color: white; border-radius: 9px; font-weight: 700; }
-  </style>
-</head>
-<body>
-<main>
-  <header>
-    <div class="brand"><img src="/feather-app-icon-192.png" alt="" width="36" height="36"><strong>Ikayi Yange</strong></div>
-    <div class="language" role="group" aria-label="Hitamo ururimi">
-      <button type="button" data-lang="rw" aria-pressed="true">RW</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
-    </div>
-  </header>
-  <article id="policy-rw" lang="rw">
-    <h1>Umutekano w'amakuru</h1>
-    <p>Ubu busobanuro busobanura uko Ikayi Yange ikusanya, ikoresha kandi ibika amakuru muri porogaramu ya Android no ku rubuga rwa Ikayi Yange.</p>
-    <h2>Amakuru abikwa muri telefone na Cloud Backup</h2>
-    <p>Ikayi ukoresha nta murandasi ibika amakuru muri telefone yawe. Iyo uhisemo gukoresha Cloud Backup, Ikayi Yange yohereza amakuru y'ikayi yawe kuri serivisi ya Supabase kugira ngo abikwe kandi uzabashe kuyagarura. Ayo makuru ashobora kuba arimo amazina na nimero za telefone by'abakiriya cyangwa abatanga ibicuruzwa wanditsemo, ibisobanuro n'amafaranga y'imyenda, ubwishyu, n'amatariki.</p>
-    <h2>Ubwishyu, igenzura n'imikoreshereze ya porogaramu</h2>
-    <p>Iyo utanze ubusabe bwo kwishyura kuri MoMo ukoresheje urubuga, dukoresha izina ry'uwishyuye, nimero yakoreshejwe mu kwishyura, nimero ya telefone n'amakuru ya gahunda wahisemo kugira ngo tugenzure ubwishyu kandi ducunge uburenganzira bwo gukoresha serivisi. Porogaramu igenzura nimero y'ubwishyu na PIN kugira ngo ihuze konti na backup. Dushobora kubika amakuru y'igerageza ry'ibanga ryatsinzwe mu rwego rwo kurinda konti. Amakuru y'isesengura ry'imikoreshereze ashobora kuba arimo ikiranga igikoresho, ikiranga konti, amatariki, amapaji wasuye n'umubare w'ibikorwa. Aya makuru y'imikoreshereze ntarimo ibyanditswe mu ikayi yawe.</p>
-    <h2>Abatanga serivisi n'amahitamo yawe</h2>
-    <p>Dukoresha Supabase mu kubika amakuru yo muri Cloud Backup no gucunga uburenganzira bwo kuyageraho, naho Vercel ikadufasha kwakira urubuga. Iyo uhisemo kohereza ubutumwa bwo kwibutsa cyangwa kuvugana n'ubufasha ukoresheje WhatsApp cyangwa SMS, serivisi y'ubutumwa ikoresha ubutumwa wahisemo kohereza.</p>
-    <p>Ushobora gukoresha porogaramu nta murandasi kandi udafunguye Cloud Backup, guhindura uburyo amakuru ahuzwa muri Settings, cyangwa gusiba amakuru abitswe muri telefone yawe. Kugira ngo usibe konti yawe ya Cloud Backup n'amakuru ayifitanye isano, koresha <a href="/cloud-account-deletion.html">urupapuro rwo gusaba gusiba konti ya Cloud Backup</a>.</p>
-    <h2>Igihe amakuru abikwa n'uburyo watugeraho</h2>
-    <p>Tubika amakuru yo muri Cloud Backup kugira ngo dutange iyo serivisi kandi dukurikirane ubusabe bwo kuyasiba. Dushobora kubika amakuru make ajyanye n'ubwishyu cyangwa umutekano igihe amategeko abidusaba cyangwa igihe bikenewe mu gukumira uburiganya. Vugana n'ubufasha bwa Ikayi Yange niba ushaka kubaza ibijyanye n'amakuru yawe, gusaba ko asibwa, cyangwa kumenya amakuru twagumanye.</p>
-    <p><a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">Vugana n'ubufasha bwa Ikayi Yange kuri WhatsApp</a></p>
-  </article>
-  <article id="policy-en" lang="en" hidden>
-    <h1>Privacy policy</h1>
-    <p>This policy explains how Ikayi Yange handles data in the Android app and the Ikayi Yange website.</p>
-    <h2>Offline records and Cloud Backup</h2>
-    <p>The offline ledger keeps records on your phone. If you activate Cloud Backup, Ikayi can send your ledger to our Supabase service to back it up and let you restore it. Records may include the names and phone numbers you enter for customers or suppliers, debt descriptions and amounts, repayments, and dates.</p>
-    <h2>Payments, verification and app usage</h2>
-    <p>If you submit a MoMo payment claim on the website, we use the payer name, payment number, contact number and plan details to verify your payment and manage access. The app checks the payment number and PIN to link the backup. We record failed attempts to protect accounts. Usage analytics can include a device identifier, account identifier, dates, screen visits and counts of actions. Usage events do not include ledger entries.</p>
-    <h2>Service providers and your choices</h2>
-    <p>We use Supabase to store cloud records and manage access, and Vercel to host the website. If you choose to send a reminder or contact support through WhatsApp or SMS, the messaging service handles the content you choose to send.</p>
-    <p>You can use the app offline without enabling Cloud Backup, change your sync preference in Settings, or clear your on-device ledger. To remove your Cloud Backup account and its associated data, use the <a href="/cloud-account-deletion.html">cloud account deletion page</a>.</p>
-    <h2>Retention and contact</h2>
-    <p>We keep cloud records to provide Cloud Backup and handle deletion requests. We may keep limited payment or security records when required by law or necessary for fraud prevention. Contact Ikayi Yange support to ask about your information, request deletion, or ask what was retained.</p>
-    <p><a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">Contact Ikayi Yange support on WhatsApp</a></p>
-  </article>
-</main>
-<script>
-  const rw = document.getElementById("policy-rw");
-  const en = document.getElementById("policy-en");
-  const buttons = document.querySelectorAll("[data-lang]");
-  function setLanguage(language) {
-    const isKinyarwanda = language === "rw";
-    rw.hidden = !isKinyarwanda;
-    en.hidden = isKinyarwanda;
-    document.documentElement.lang = language;
-    document.title = isKinyarwanda ? "Umutekano w'amakuru | Ikayi Yange" : "Privacy policy | Ikayi Yange";
-    buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.lang === language)));
-    try { localStorage.setItem("iy-lang", language); } catch {}
-  }
-  let initialLanguage = "rw";
-  try { initialLanguage = localStorage.getItem("iy-lang") === "en" ? "en" : "rw"; } catch {}
-  buttons.forEach(button => button.addEventListener("click", () => setLanguage(button.dataset.lang)));
-  setLanguage(initialLanguage);
-</script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#faf8f5">
+<title>Umutekano w'amakuru | Ikayi Yange</title><link rel="icon" href="/feather-app-icon-192.png">
+<style>
+:root{color-scheme:light;background:#faf8f5;color:#291c15;font:16px/1.75 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{width:min(100% - 32px,760px);margin:auto;padding:22px 0 52px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0 18px;border-bottom:1px solid #ded4ca}.brand{display:inline-flex;align-items:center;gap:11px;color:#291c15;text-decoration:none;font-weight:800}.brand img{width:40px;height:40px;border-radius:10px}
+.language{display:inline-flex;gap:4px;padding:4px;border:1px solid #ded4ca;border-radius:999px;background:#f0e9e1}.language button{min-width:48px;min-height:38px;border:0;border-radius:999px;background:transparent;color:#5d4d43;font-size:12px;font-weight:800;cursor:pointer}.language button[aria-pressed=true]{background:#af3c12;color:#fff;box-shadow:0 1px 3px #291c1533}
+article{padding:16px 0 8px}h1{margin:22px 0 12px;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.2;letter-spacing:-.035em}h2{margin:30px 0 8px;font-size:1.16rem;line-height:1.35}p{margin:10px 0;color:#57483e}a{color:#963711;text-underline-offset:4px}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:42px;margin-top:28px;padding:0 15px;border:1px solid #d8c9bc;border-radius:999px;color:#39271c;text-decoration:none;font-size:14px;font-weight:700;transition:background .15s,border-color .15s}.back:hover{background:#f0e9e1;border-color:#bca99a}
+a:focus-visible,button:focus-visible{outline:2px solid #af3c12;outline-offset:4px}[hidden]{display:none!important}
+</style></head><body><main>
+<header><a class="brand" href="/welcome"><img src="/feather-app-icon-192.png" alt=""><span>Ikayi Yange</span></a><div class="language" role="group" aria-label="Hitamo ururimi"><button type="button" data-lang="rw" aria-pressed="true">RW</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></header>
+<article id="policy-rw" lang="rw">
+<h1>Umutekano w'amakuru</h1>
+<p>Ikayi Yange ni porogaramu yubuntu igufasha kwandika no gukurikirana amadeni n'ubwishyu. Twubaha amakuru yawe kandi tugamije gukusanya gusa amakuru akenewe kugira ngo porogaramu ikore.</p>
+<h2>Amakuru abikwa muri telefone yawe</h2>
+<p>Amakuru wandika mu ikayi, arimo amazina n'imibare ya telefone by'abakiriya cyangwa abatanga ibicuruzwa, ibisobanuro by'imyenda, amafaranga, ubwishyu n'amatariki, abikwa muri telefone yawe. Porogaramu ishobora gukoreshwa nta murandasi kandi ntisaba ko wohereza ayo makuru kuri internet kugira ngo uyikoreshe.</p>
+<h2>Uko ukoresha amakuru yawe</h2>
+<p>Amakuru abikwa muri telefone akoreshwa mu kukwereka urutonde rw'abo urimo amadeni n'abo bakurimo, kubara amafaranga asigaye no gukora raporo ushobora kubika cyangwa gusangiza abandi. Raporo ya PDF ukora ibikwa cyangwa igasangizwa uko ubyihitiyemo.</p>
+<h2>Serivisi zo hanze</h2>
+<p>Urubuga rwacu rwakirwa na Vercel. Iyo uhisemo kuvugana n'ubufasha ukoresheje WhatsApp cyangwa telefone, amakuru wohereza anyura muri serivisi wahisemo. Ntushyiremo amakuru y'ibanga udashaka gusangiza izo serivisi.</p>
+<h2>Uburenganzira bwawe no gusiba amakuru</h2>
+<p>Ushobora kureba no guhindura amakuru wanditse muri porogaramu. Ushobora no gukoresha uburyo bwa Settings bwo gusiba amakuru abitswe muri telefone yawe. Gusiba amakuru kuri telefone ntibishobora gusubizwa inyuma keretse ubanje kubika kopi ya raporo yawe.</p>
+<h2>Impinduka kuri ubu busobanuro</h2><p>Dushobora kuvugurura ubu busobanuro igihe porogaramu cyangwa uburyo dukoresha amakuru bihindutse. Impinduka zizashyirwa kuri uru rupapuro.</p>
+<h2>Tuvugishe</h2><p>Niba ufite ikibazo kijyanye n'umutekano w'amakuru yawe, <a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">vugana n'ubufasha bwa Ikayi Yange kuri WhatsApp</a>.</p>
+</article>
+<article id="policy-en" lang="en" hidden>
+<h1>Privacy policy</h1>
+<p>Ikayi Yange is a free app that helps you record and keep track of debts and repayments. We respect your privacy and aim to collect only the information needed to make the app work.</p>
+<h2>Information stored on your phone</h2>
+<p>Information you enter in your ledger—including customer or supplier names and phone numbers, debt descriptions, amounts, repayments and dates—is stored on your phone. The app works offline and does not require you to upload these records to the internet to use it.</p>
+<h2>How your information is used</h2>
+<p>Information stored on your phone is used to show who owes you and whom you owe, calculate outstanding amounts, and create reports that you can save or share. Any PDF report you create is saved or shared at your direction.</p>
+<h2>Third-party services</h2>
+<p>Our website is hosted by Vercel. If you choose to contact support by WhatsApp or phone, the information you send is handled by the service you choose. Avoid sharing information you do not want those services to receive.</p>
+<h2>Your choices and deleting information</h2>
+<p>You can view and edit the information you enter in the app. You can also use Settings to clear information stored on your phone. Clearing your on-device information cannot be undone unless you have separately saved a copy of your report.</p>
+<h2>Changes to this policy</h2><p>We may update this policy when the app or our data practices change. Updates will be published on this page.</p>
+<h2>Contact us</h2><p>If you have questions about your privacy, <a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">contact Ikayi Yange support on WhatsApp</a>.</p>
+</article>
+<a class="back" href="/welcome"><span aria-hidden="true">←</span><span id="back-label">Subira ku rubuga</span></a>
+</main><script>
+const rw=document.getElementById("policy-rw"),en=document.getElementById("policy-en"),buttons=document.querySelectorAll("[data-lang]"),backLabel=document.getElementById("back-label");
+function setLanguage(language){const isRw=language==="rw";rw.hidden=!isRw;en.hidden=isRw;document.documentElement.lang=language;document.title=isRw?"Umutekano w'amakuru | Ikayi Yange":"Privacy policy | Ikayi Yange";backLabel.textContent=isRw?"Subira ku rubuga":"Back to website";buttons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.lang===language)));try{localStorage.setItem("iy-lang",language)}catch{}}
+let initialLanguage="rw";try{initialLanguage=localStorage.getItem("iy-lang")==="en"?"en":"rw"}catch{}buttons.forEach(button=>button.addEventListener("click",()=>setLanguage(button.dataset.lang)));setLanguage(initialLanguage);
+</script></body></html>
