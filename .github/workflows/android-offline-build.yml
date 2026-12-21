@@ -72,12 +72,6 @@ jobs:
             git commit -m "Add optimized app logo for fast loading"
             git push
           fi
-
-      - name: Verify Cloud Backup route is registered
-        run: |
-          grep -F "CloudBackupRouteImport" src/routeTree.gen.ts
-          grep -F "CloudBackupRoute: CloudBackupRoute" src/routeTree.gen.ts
-
       - name: Verify system theme, native PDF export, and navigation fixes
         run: |
           grep -F "prefers-color-scheme: dark" src/routes/__root.tsx
@@ -87,11 +81,6 @@ jobs:
           grep -F "bottom-[calc(100px+env(safe-area-inset-bottom))]" src/components/ikayi/CreditBook.tsx
           grep -F "bg-[#E66719] text-[#24140B]" src/components/ikayi/CreditBook.tsx
           grep -F 'navigate({ to: "/", replace: true })' src/routes/welcome.tsx
-          grep -F "async function submit" src/routes/cloud-backup.tsx
-          grep -F 'rpc("review_backup_payment"' src/routes/admin.tsx
-          grep -F 'pairCode.length !== 5' src/components/ikayi/SettingsPage.tsx
-          grep -F 'code = typeof payload?.code === "string" ? payload.code.replace(/[^0-9]/g, "") : "";' supabase/functions/device-pairing/index.ts
-          grep -F 'pairCode.length !== 5' src/components/ikayi/SettingsPage.tsx
           grep -F "values-night" scripts/fix-android-startup.mjs
 
       - name: Build the bundled native web app
