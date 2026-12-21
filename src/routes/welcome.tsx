@@ -75,7 +75,7 @@ function WelcomePage() {
                 </button>
               </div>
             </div>
-            <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-2xl object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
+            <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-lg object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
             <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-xl border border-[#ded4ca] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
