@@ -112,12 +112,12 @@ function WelcomePage() {
         </section>
       </main>
       <footer className="bg-[#302117] text-[#fff8ee]">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-5 py-8 sm:flex-row sm:items-start sm:gap-16 sm:px-6">
-          <Link to="/welcome" className="inline-flex w-fit items-center gap-3 font-bold" aria-label="Ikayi Yange home">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-center gap-8 px-5 py-9 sm:flex-row sm:gap-20 sm:px-6">
+          <Link to="/welcome" className="inline-flex w-fit flex-col items-center gap-2 font-bold" aria-label="Ikayi Yange home">
             <img src={logo} width="44" height="44" alt="" className="size-11 rounded-md object-contain" />
             <span className="text-base">Ikayi Yange</span>
           </Link>
-          <nav aria-label={rw ? "Aho wahera" : "Footer links"} className="flex flex-col items-start gap-2 text-sm">
+          <nav aria-label={rw ? "Aho wahera" : "Footer links"} className="flex flex-col items-center gap-3 text-center text-sm sm:items-start sm:text-left">
             <a href="/privacy.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Politiki y’ibanga" : "Privacy policy"}</a>
             <a href="/cloud-account-deletion.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Saba gusiba konti ya Cloud Backup" : "Request Cloud Backup account deletion"}</a>
             <a href="https://wa.me/250796919900" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Ubufasha kuri WhatsApp" : "Help on WhatsApp"}</a>
