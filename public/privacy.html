@@ -11,7 +11,7 @@ h1{margin:12px 0;font-size:clamp(2rem,6vw,2.75rem);font-weight:600;line-height:1
 @media(max-width:380px){.back{padding:0 10px;font-size:13px}}
 </style></head><body><main>
 <header>
-<a class="back" href="/welcome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span id="back-label">Subira ku rubuga</span></a>
+<a class="back" href="/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span id="back-label">Subira ku igenamiterere</span></a>
 <div class="language" role="group" aria-label="Hitamo ururimi"><button type="button" data-lang="rw" aria-pressed="true">RW</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
 </header>
 <article id="policy-rw" lang="rw">
@@ -40,6 +40,6 @@ h1{margin:12px 0;font-size:clamp(2rem,6vw,2.75rem);font-weight:600;line-height:1
 </article>
 </main><script>
 const rw=document.getElementById("policy-rw"),en=document.getElementById("policy-en"),buttons=document.querySelectorAll("[data-lang]"),backLabel=document.getElementById("back-label");
-function setLanguage(language){const isRw=language==="rw";rw.hidden=!isRw;en.hidden=isRw;document.documentElement.lang=language;document.title=isRw?"Umutekano w'amakuru | Ikayi Yange":"Privacy policy | Ikayi Yange";backLabel.textContent=isRw?"Subira ku rubuga":"Back to website";buttons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.lang===language)));try{localStorage.setItem("iy-lang",language)}catch{}}
+function setLanguage(language){const isRw=language==="rw";rw.hidden=!isRw;en.hidden=isRw;document.documentElement.lang=language;document.title=isRw?"Umutekano w'amakuru | Ikayi Yange":"Privacy policy | Ikayi Yange";backLabel.textContent=isRw?"Subira ku rubuga":"Back to settings";buttons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.lang===language)));try{localStorage.setItem("iy-lang",language)}catch{}}
 let initialLanguage="rw";try{initialLanguage=localStorage.getItem("iy-lang")==="en"?"en":"rw"}catch{}buttons.forEach(button=>button.addEventListener("click",()=>setLanguage(button.dataset.lang)));setLanguage(initialLanguage);
 </script></body></html>
