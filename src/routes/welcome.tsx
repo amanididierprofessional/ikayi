@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Smartphone } from "lucide-react";
 const logo = "/feather-app-icon-transparent-1024.png";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,6 @@ function WelcomePage() {
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            
             <div className="inline-flex items-center gap-1 rounded-full border border-[#d5c7bb] bg-[#f0e9e1] p-1 shadow-sm" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
               {(["rw", "en"] as const).map((language) => (
                 <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#af3c12]", lang === language ? "bg-[#af3c12] text-white shadow-sm" : "text-[#5d4d43] hover:bg-white")}>
@@ -60,10 +59,10 @@ function WelcomePage() {
         </div>
       </header>
       <main>
-        <section className={cn("grid w-full gap-4 px-3 py-8 sm:px-5 lg:items-start lg:gap-5", showInstall ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "grid-cols-1")}>
+        <section className={cn("mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:items-start lg:gap-8", showInstall ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "grid-cols-1")}>
           <style>{`@keyframes welcome-panel-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}`}</style>
-          <div className={cn("min-w-0 rounded-sm border border-[#ded4ca] bg-white transition-[max-width] duration-300", showInstall ? "w-full" : "mx-auto w-full max-w-3xl")}>
-            <div className={cn("p-5 sm:p-8", !showInstall && "text-center")}>
+          <div className={cn("min-w-0", !showInstall && "mx-auto w-full max-w-3xl")}>
+            <div className={cn("py-2 sm:py-4", !showInstall && "text-center")}>
               <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
                 {rw ? "Ikayi y’amadeni yawe, kuri telefone" : "Your credit book, on your phone"}
               </h1>
@@ -71,15 +70,15 @@ function WelcomePage() {
                 {rw ? "Andika kandi ukurikirane amadeni y’iduka ryawe, n’igihe udafite murandasi." : "Record and track your shop’s debts, even when you’re offline."}
               </p>
               <div className={cn("mt-5 flex flex-wrap gap-2", !showInstall && "justify-center")}>
-                <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
+                <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
                   <Smartphone className="size-4" aria-hidden="true" /> {showInstall ? (rw ? "Funga amabwiriza" : "Close instructions") : (rw ? "Uko ushyiramo app" : "How to install")}
                 </button>
               </div>
             </div>
-            <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("w-full object-cover", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
+            <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-2xl object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
-            <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
+            <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-xl border border-[#ded4ca] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
               <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#ded4ca] pb-3">
                 <h2 id="welcome-panel-title" className="text-xl font-bold">
                   {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
