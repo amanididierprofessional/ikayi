@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useState } from "react";
-import { Smartphone } from "lucide-react";
 const logo = "/feather-app-icon-transparent-1024.png";
 import { cn } from "@/lib/utils";
 import { isNativePlatform } from "@/lib/app-mode";
@@ -48,9 +47,9 @@ function WelcomePage() {
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            <div className="inline-flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-1" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
+            <div className="inline-flex items-center gap-0.5 rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-0.5" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
               {(["rw", "en"] as const).map((language) => (
-                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]", lang === language ? "bg-[#0d0d0d] text-white" : "text-[#5f6368] hover:bg-white")}>
+                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-7 min-w-9 rounded-full px-2 text-[10px] font-semibold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]", lang === language ? "bg-[#0d0d0d] text-white" : "text-[#5f6368] hover:bg-white")}>
                   {language.toUpperCase()}
                 </button>
               ))}
@@ -71,7 +70,7 @@ function WelcomePage() {
               </p>
               <div className={cn("mt-5 flex flex-wrap gap-2", !showInstall && "justify-center")}>
                 <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#0d0d0d] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#303030] active:scale-[0.98]">
-                  <Smartphone className="size-4" aria-hidden="true" /> {showInstall ? (rw ? "Funga amabwiriza" : "Close instructions") : (rw ? "Uko ushyiramo app" : "How to install")}
+                  {showInstall ? (rw ? "Funga amabwiriza" : "Close instructions") : (rw ? "Uko ushyiramo app" : "How to install")}
                 </button>
               </div>
             </div>
