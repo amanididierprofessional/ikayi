@@ -185,7 +185,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
               }
             };
             return (
-              <li key={r.p.id} className="cursor-pointer rounded-2xl bg-card p-3 shadow-card"
+              <li key={r.p.id} className="relative cursor-pointer rounded-2xl bg-card p-3 shadow-card"
                 onClick={(event) => {
                   if (event.target instanceof Element && !event.target.closest("button, a, input")) toggle();
                 }}>
