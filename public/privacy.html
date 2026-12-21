@@ -1,40 +1,83 @@
 <!doctype html>
-<html lang="en">
+<html lang="rw">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Privacy policy | Ikayi Yange</title>
+  <title>Umutekano w'amakuru | Ikayi Yange</title>
   <link rel="icon" href="/feather-app-icon-192.png">
   <style>
-    :root { color-scheme: light; background: #faf8f5; color: #291c15; font: 17px/1.6 system-ui, sans-serif; }
+    :root { color-scheme: light; background: #faf8f5; color: #291c15; font: 17px/1.7 system-ui, sans-serif; }
     body { margin: 0; }
-    main { max-width: 680px; margin: auto; padding: 24px max(20px, env(safe-area-inset-right)) 48px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-bottom: 1px solid #ded4ca; padding-bottom: 16px; }
+    main { max-width: 760px; margin: auto; padding: 24px max(20px, env(safe-area-inset-right)) 48px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #ded4ca; padding-bottom: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; }
     img { border-radius: 9px; }
     h1, h2 { line-height: 1.22; }
     h1 { font-size: clamp(1.8rem, 7vw, 2.55rem); }
     h2 { margin: 1.7em 0 .4em; font-size: 1.25rem; }
     a { color: #8c3212; text-underline-offset: 3px; }
-    a:focus-visible { outline: 2px solid #8c3212; outline-offset: 4px; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #8c3212; outline-offset: 4px; }
+    .language { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #ded4ca; border-radius: 999px; background: #f0e9e1; }
+    .language button { min-height: 36px; min-width: 48px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #5d4d43; font-weight: 800; cursor: pointer; }
+    .language button[aria-pressed="true"] { background: #af3c12; color: white; box-shadow: 0 1px 3px #291c1533; }
     .action { display: inline-flex; align-items: center; min-height: 44px; padding: 2px 16px; background: #9d3612; color: white; border-radius: 9px; font-weight: 700; }
   </style>
 </head>
 <body>
 <main>
-  <header><img src="/feather-app-icon-192.png" alt="" width="36" height="36"><strong>Ikayi Yange</strong></header>
-  <h1>Privacy policy</h1>
-  <p>This policy explains how Ikayi Yange handles data in the Android app and the Ikayi Yange website.</p>
-  <h2>Offline records and Cloud Backup</h2>
-  <p>The offline ledger keeps records on your phone. If you activate Cloud Backup, Ikayi can send your ledger to our Supabase service to back it up and let you restore it. Records may include the names and phone numbers you enter for customers or suppliers, debt descriptions and amounts, repayments, and dates.</p>
-  <h2>Payments, verification and app usage</h2>
-  <p>If you submit a MoMo payment claim on the website, we use the payer name, payment number, contact number and plan details to verify your payment and manage access. The app checks the payment number and PIN to link the backup. We record failed attempts to protect accounts. Usage analytics can include a device identifier, account identifier, dates, screen visits and counts of actions. Usage events do not include ledger entries.</p>
-  <h2>Service providers and your choices</h2>
-  <p>We use Supabase to store cloud records and manage access, and Vercel to host the website. If you choose to send a reminder or contact support through WhatsApp or SMS, the messaging service handles the content you choose to send.</p>
-  <p>You can use the app offline without enabling Cloud Backup, change your sync preference in Settings, or clear your on-device ledger. To remove your Cloud Backup account and its associated data, use the <a href="/cloud-account-deletion.html">cloud account deletion page</a>.</p>
-  <h2>Retention and contact</h2>
-  <p>We keep cloud records to provide Cloud Backup and handle deletion requests. We may keep limited payment or security records when required by law or necessary for fraud prevention. Contact Ikayi Yange support to ask about your information, request deletion, or ask what was retained.</p>
-  <p><a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">Contact Ikayi Yange support on WhatsApp</a></p>
-  <p lang="rw">Ushobora gukoresha ikayi nta murandasi. Niba ushaka gusiba konti ya Cloud Backup n’amakuru yayo, <a href="/cloud-account-deletion.html">saba kuyisiba hano</a>.</p>
+  <header>
+    <div class="brand"><img src="/feather-app-icon-192.png" alt="" width="36" height="36"><strong>Ikayi Yange</strong></div>
+    <div class="language" role="group" aria-label="Hitamo ururimi">
+      <button type="button" data-lang="rw" aria-pressed="true">RW</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <article id="policy-rw" lang="rw">
+    <h1>Umutekano w'amakuru</h1>
+    <p>Ubu busobanuro busobanura uko Ikayi Yange ikusanya, ikoresha kandi ibika amakuru muri porogaramu ya Android no ku rubuga rwa Ikayi Yange.</p>
+    <h2>Amakuru abikwa muri telefone na Cloud Backup</h2>
+    <p>Ikayi ukoresha nta murandasi ibika amakuru muri telefone yawe. Iyo uhisemo gukoresha Cloud Backup, Ikayi Yange yohereza amakuru y'ikayi yawe kuri serivisi ya Supabase kugira ngo abikwe kandi uzabashe kuyagarura. Ayo makuru ashobora kuba arimo amazina na nimero za telefone by'abakiriya cyangwa abatanga ibicuruzwa wanditsemo, ibisobanuro n'amafaranga y'imyenda, ubwishyu, n'amatariki.</p>
+    <h2>Ubwishyu, igenzura n'imikoreshereze ya porogaramu</h2>
+    <p>Iyo utanze ubusabe bwo kwishyura kuri MoMo ukoresheje urubuga, dukoresha izina ry'uwishyuye, nimero yakoreshejwe mu kwishyura, nimero ya telefone n'amakuru ya gahunda wahisemo kugira ngo tugenzure ubwishyu kandi ducunge uburenganzira bwo gukoresha serivisi. Porogaramu igenzura nimero y'ubwishyu na PIN kugira ngo ihuze konti na backup. Dushobora kubika amakuru y'igerageza ry'ibanga ryatsinzwe mu rwego rwo kurinda konti. Amakuru y'isesengura ry'imikoreshereze ashobora kuba arimo ikiranga igikoresho, ikiranga konti, amatariki, amapaji wasuye n'umubare w'ibikorwa. Aya makuru y'imikoreshereze ntarimo ibyanditswe mu ikayi yawe.</p>
+    <h2>Abatanga serivisi n'amahitamo yawe</h2>
+    <p>Dukoresha Supabase mu kubika amakuru yo muri Cloud Backup no gucunga uburenganzira bwo kuyageraho, naho Vercel ikadufasha kwakira urubuga. Iyo uhisemo kohereza ubutumwa bwo kwibutsa cyangwa kuvugana n'ubufasha ukoresheje WhatsApp cyangwa SMS, serivisi y'ubutumwa ikoresha ubutumwa wahisemo kohereza.</p>
+    <p>Ushobora gukoresha porogaramu nta murandasi kandi udafunguye Cloud Backup, guhindura uburyo amakuru ahuzwa muri Settings, cyangwa gusiba amakuru abitswe muri telefone yawe. Kugira ngo usibe konti yawe ya Cloud Backup n'amakuru ayifitanye isano, koresha <a href="/cloud-account-deletion.html">urupapuro rwo gusaba gusiba konti ya Cloud Backup</a>.</p>
+    <h2>Igihe amakuru abikwa n'uburyo watugeraho</h2>
+    <p>Tubika amakuru yo muri Cloud Backup kugira ngo dutange iyo serivisi kandi dukurikirane ubusabe bwo kuyasiba. Dushobora kubika amakuru make ajyanye n'ubwishyu cyangwa umutekano igihe amategeko abidusaba cyangwa igihe bikenewe mu gukumira uburiganya. Vugana n'ubufasha bwa Ikayi Yange niba ushaka kubaza ibijyanye n'amakuru yawe, gusaba ko asibwa, cyangwa kumenya amakuru twagumanye.</p>
+    <p><a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">Vugana n'ubufasha bwa Ikayi Yange kuri WhatsApp</a></p>
+  </article>
+  <article id="policy-en" lang="en" hidden>
+    <h1>Privacy policy</h1>
+    <p>This policy explains how Ikayi Yange handles data in the Android app and the Ikayi Yange website.</p>
+    <h2>Offline records and Cloud Backup</h2>
+    <p>The offline ledger keeps records on your phone. If you activate Cloud Backup, Ikayi can send your ledger to our Supabase service to back it up and let you restore it. Records may include the names and phone numbers you enter for customers or suppliers, debt descriptions and amounts, repayments, and dates.</p>
+    <h2>Payments, verification and app usage</h2>
+    <p>If you submit a MoMo payment claim on the website, we use the payer name, payment number, contact number and plan details to verify your payment and manage access. The app checks the payment number and PIN to link the backup. We record failed attempts to protect accounts. Usage analytics can include a device identifier, account identifier, dates, screen visits and counts of actions. Usage events do not include ledger entries.</p>
+    <h2>Service providers and your choices</h2>
+    <p>We use Supabase to store cloud records and manage access, and Vercel to host the website. If you choose to send a reminder or contact support through WhatsApp or SMS, the messaging service handles the content you choose to send.</p>
+    <p>You can use the app offline without enabling Cloud Backup, change your sync preference in Settings, or clear your on-device ledger. To remove your Cloud Backup account and its associated data, use the <a href="/cloud-account-deletion.html">cloud account deletion page</a>.</p>
+    <h2>Retention and contact</h2>
+    <p>We keep cloud records to provide Cloud Backup and handle deletion requests. We may keep limited payment or security records when required by law or necessary for fraud prevention. Contact Ikayi Yange support to ask about your information, request deletion, or ask what was retained.</p>
+    <p><a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">Contact Ikayi Yange support on WhatsApp</a></p>
+  </article>
 </main>
+<script>
+  const rw = document.getElementById("policy-rw");
+  const en = document.getElementById("policy-en");
+  const buttons = document.querySelectorAll("[data-lang]");
+  function setLanguage(language) {
+    const isKinyarwanda = language === "rw";
+    rw.hidden = !isKinyarwanda;
+    en.hidden = isKinyarwanda;
+    document.documentElement.lang = language;
+    document.title = isKinyarwanda ? "Umutekano w'amakuru | Ikayi Yange" : "Privacy policy | Ikayi Yange";
+    buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.lang === language)));
+    try { localStorage.setItem("iy-lang", language); } catch {}
+  }
+  let initialLanguage = "rw";
+  try { initialLanguage = localStorage.getItem("iy-lang") === "en" ? "en" : "rw"; } catch {}
+  buttons.forEach(button => button.addEventListener("click", () => setLanguage(button.dataset.lang)));
+  setLanguage(initialLanguage);
+</script>
 </body>
 </html>
