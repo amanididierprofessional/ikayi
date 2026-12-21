@@ -72,7 +72,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "light dark" },
-      { name: "theme-color", content: "#FAF8F5" },
+      { name: "theme-color", content: "#ffffff" },
       { title: "Ikayi Yange — Ikayi y'amadeni" },
       { name: "description", content: "Ikayi Yange: amadeni n'ubwishyu bwawe." },
       { name: "author", content: "Ikayi Yange" },
@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/feather-app-icon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/feather-app-store-icon-1024.png" },
-      ...(!nativeBuild ? [{ rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" }] : []),
+      
     ],
   }),
   shellComponent: RootShell,
@@ -121,7 +121,7 @@ function RootComponent() {
       const dark = media.matches;
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#2B241F" : "#FAF8F5");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#101010" : "#ffffff");
     };
     applyTheme();
     media.addEventListener("change", applyTheme);
