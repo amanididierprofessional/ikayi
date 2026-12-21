@@ -17,7 +17,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { maybeSendUsage, trackAppOpen, trackPageView } from "@/lib/usage";
-import { requestAutoSync } from "@/lib/sync";
 import { useConnectivity } from "@/hooks/use-connectivity";
 
 function NotFoundComponent() {
@@ -144,7 +143,6 @@ function RootComponent() {
     const send = () => void trackAppOpen().then(() => maybeSendUsage()).catch(console.error);
     const t = window.setTimeout(send, 400);
     const onOnline = () => {
-      if (nativeBuild) requestAutoSync();
       send();
     };
     window.addEventListener("online", onOnline);
@@ -155,15 +153,6 @@ function RootComponent() {
   }, []);
 
   useEffect(() => {
-    if (!nativeBuild) return;
-    const onVisible = () => {
-      if (document.visibilityState === "visible") requestAutoSync();
-    };
-    if (online) onVisible();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [online]);
-
   const ledgerTab = path === "/" || path === "/i-owe" || path === "/settings";
 
   return (
