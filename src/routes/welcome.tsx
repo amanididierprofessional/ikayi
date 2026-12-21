@@ -93,7 +93,7 @@ function WelcomePage() {
                 </ol>
               </section>
             </aside>
-          )}}
+          )}
         </section>
       </main>
       <footer className="bg-[#0d0d0d] text-white">
