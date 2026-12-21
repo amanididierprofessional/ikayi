@@ -2,10 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight,
   Cloud,
   Smartphone,
-  WifiOff,
 } from "lucide-react";
 const logo = "/feather-app-icon-transparent-1024.png";
 import { CloudBackupPage } from "./cloud-backup";
@@ -114,20 +112,6 @@ function WelcomePage() {
               </>
             )}
           </section>
-        </section>
-        <section className={cn("bg-[#302117] text-[#fff8ee]", backupOpen && "hidden lg:block")}>
-          <div className="grid w-full divide-y divide-[#796252] px-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:px-6">
-            <div className="py-6 sm:pr-6">
-              <h2 className="flex items-center gap-2 text-lg font-bold"><WifiOff className="size-5" aria-hidden="true" /> {rw ? "Ikora nta murandasi" : "Works offline"}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#f1ddcc]">{rw ? "Andika amadeni n’ubwishyu. Amakuru aguma kuri telefone yawe." : "Record debts and repayments. Your records stay on your phone."}</p>
-            </div>
-            <div className="py-6 sm:pl-6">
-              <h2 className="text-lg font-bold">Cloud Backup</h2>
-              <button type="button" onClick={() => showPanel("backup")} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4">
-                {rw ? "Menya ibyerekeye Cloud Backup" : "Explore Cloud Backup"} <ArrowRight className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
         </section>
       </main>
       <footer className="flex w-full flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm sm:px-6">
