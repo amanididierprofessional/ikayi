@@ -31,7 +31,7 @@ function makeSection(kind: PartyKind, parties: Party[], debts: Entry[], payments
     const paidTotal = personPayments.reduce((sum, entry) => sum + entry.amount, 0);
     const lastActivity = Math.max(party.createdAt, ...personDebts.map((entry) => entry.createdAt), ...personPayments.map((entry) => entry.createdAt));
     return { ...party, debtTotal, paidTotal, balance: debtTotal - paidTotal, lastActivity };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  }).filter((person) => person.balance > 0).sort((a, b) => a.name.localeCompare(b.name));
 
   const names = new Map(selected.map((party) => [party.id, party.name]));
   const entries = [
@@ -68,14 +68,13 @@ function addHeader(doc: jsPDF, title: string, subtitle: string, pageDate: string
   doc.text(subtitle, 14, 48);
 }
 
-function addHero(doc: jsPDF, peopleCount: number, balance: number, entryCount: number, startY = 56) {
+function addHero(doc: jsPDF, peopleCount: number, balance: number, startY = 56) {
   const width = doc.internal.pageSize.getWidth() - 28;
-  const gap = 3;
-  const cardWidth = (width - gap * 2) / 3;
+  const gap = 4;
+  const cardWidth = (width - gap) / 2;
   const values = [
-    { label: "PEOPLE", value: String(peopleCount) },
+    { label: "PEOPLE WITH BALANCES", value: String(peopleCount) },
     { label: "OUTSTANDING", value: money(balance) },
-    { label: "ACTIVITIES", value: String(entryCount) },
   ];
   values.forEach((item, index) => {
     const x = 14 + index * (cardWidth + gap);
@@ -113,7 +112,7 @@ function addSectionPages(doc: jsPDF, section: ReportSection, lang: "en" | "rw", 
     : (isCustomer ? "A clear overview of customers and their remaining balances." : "A clear overview of suppliers and the balances you still owe.");
 
   addHeader(doc, title, subtitle, date);
-  addHero(doc, section.people.length, section.people.reduce((sum, person) => sum + person.balance, 0), section.entries.length);
+  addHero(doc, section.people.length, section.people.reduce((sum, person) => sum + person.balance, 0));
 
   autoTable(doc, {
     startY: 84,
@@ -124,7 +123,7 @@ function addSectionPages(doc: jsPDF, section: ReportSection, lang: "en" | "rw", 
     styles: { font: "helvetica", fontSize: 7.5, cellPadding: 2.7, textColor: INK, lineColor: BORDER, lineWidth: 0.15, overflow: "linebreak" },
     headStyles: { fillColor: INK, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7 },
     alternateRowStyles: { fillColor: [250, 248, 245] },
-    columnStyles: { 0: { cellWidth: 43 }, 1: { cellWidth: 29 }, 2: { cellWidth: 29, halign: "right" }, 3: { cellWidth: 27, halign: "right" }, 4: { cellWidth: 29, halign: "right", fontStyle: "bold" }, 5: { cellWidth: 24, halign: "right" } },
+    columnStyles: { 0: { cellWidth: 55 }, 1: { cellWidth: 36 }, 2: { cellWidth: 43, halign: "right" }, 3: { cellWidth: 42, halign: "right" }, 4: { cellWidth: 47, halign: "right", fontStyle: "bold" }, 5: { cellWidth: 42, halign: "right" } },
     didParseCell: (data) => {
       if (data.section === "body" && data.column.index === 4) data.cell.styles.textColor = ORANGE;
     },
@@ -162,7 +161,7 @@ function addSectionPages(doc: jsPDF, section: ReportSection, lang: "en" | "rw", 
     styles: { font: "helvetica", fontSize: 7.5, cellPadding: 2.7, textColor: INK, lineColor: BORDER, lineWidth: 0.15, overflow: "linebreak" },
     headStyles: { fillColor: INK, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7 },
     alternateRowStyles: { fillColor: [250, 248, 245] },
-    columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 37 }, 2: { cellWidth: 23 }, 3: { cellWidth: 78 }, 4: { cellWidth: 27, halign: "right", fontStyle: "bold" } },
+    columnStyles: { 0: { cellWidth: 29 }, 1: { cellWidth: 49 }, 2: { cellWidth: 34 }, 3: { cellWidth: 113 }, 4: { cellWidth: 40, halign: "right", fontStyle: "bold" } },
     didParseCell: (data) => {
       if (data.section === "body" && data.column.index === 2) {
         data.cell.styles.textColor = data.cell.raw === "Payment" || data.cell.raw === "Ubwishyu" ? [30, 130, 89] : ORANGE;
