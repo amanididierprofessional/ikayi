@@ -42,15 +42,15 @@ function WelcomePage() {
 
   return (
     <div className="min-h-dvh bg-white text-[#251911]">
-      <header className="border-b border-[#d5c7bb]">
+      <header className="border-b border-[#e5e5e5]">
         <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
           <Link to="/welcome" className="inline-flex min-h-11 items-center gap-2 font-bold">
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            <div className="inline-flex items-center gap-1 rounded-full border border-[#d5c7bb] bg-[#f0e9e1] p-1 shadow-sm" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
+            <div className="inline-flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-1" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
               {(["rw", "en"] as const).map((language) => (
-                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#af3c12]", lang === language ? "bg-[#af3c12] text-white shadow-sm" : "text-[#5d4d43] hover:bg-white")}>
+                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#af3c12]", lang === language ? "bg-[#af3c12] text-white shadow-sm" : "text-[#5f6368] hover:bg-white")}>
                   {language.toUpperCase()}
                 </button>
               ))}
@@ -63,14 +63,14 @@ function WelcomePage() {
           <style>{`@keyframes welcome-panel-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}`}</style>
           <div className={cn("min-w-0", !showInstall && "mx-auto w-full max-w-3xl")}>
             <div className={cn("py-2 sm:py-4", !showInstall && "text-center")}>
-              <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              <h1 className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[2.75rem]">
                 {rw ? "Ikayi y’amadeni yawe, kuri telefone" : "Your credit book, on your phone"}
               </h1>
               <p className={cn("mt-3 text-base leading-relaxed text-[#5d4d43]", showInstall ? "max-w-lg" : "mx-auto max-w-xl")}>
                 {rw ? "Andika kandi ukurikirane amadeni y’iduka ryawe, n’igihe udafite murandasi." : "Record and track your shop’s debts, even when you’re offline."}
               </p>
               <div className={cn("mt-5 flex flex-wrap gap-2", !showInstall && "justify-center")}>
-                <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
+                <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#0d0d0d] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#303030] active:scale-[0.98]">
                   <Smartphone className="size-4" aria-hidden="true" /> {showInstall ? (rw ? "Funga amabwiriza" : "Close instructions") : (rw ? "Uko ushyiramo app" : "How to install")}
                 </button>
               </div>
@@ -78,8 +78,8 @@ function WelcomePage() {
             <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-lg object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
-            <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-xl border border-[#ded4ca] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
-              <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#ded4ca] pb-3">
+            <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-2xl border border-[#e5e5e5] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
+              <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#e5e5e5] pb-3">
                 <h2 id="welcome-panel-title" className="text-xl font-bold">
                   {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
                 </h2>
@@ -95,14 +95,14 @@ function WelcomePage() {
           )}
         </section>
       </main>
-      <footer className="bg-[#302117] text-[#fff8ee]">
+      <footer className="bg-[#0d0d0d] text-white">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-center gap-8 px-5 py-9 sm:flex-row sm:gap-20 sm:px-6">
           <Link to="/welcome" className="inline-flex w-fit flex-col items-center gap-2 font-bold" aria-label="Ikayi Yange home">
             <img src={logo} width="44" height="44" alt="" className="size-11 rounded-md object-contain" />
             <span className="text-base">Ikayi Yange</span>
           </Link>
           <nav aria-label={rw ? "Aho wahera" : "Footer links"} className="flex flex-col items-center gap-3 text-center text-sm sm:items-start sm:text-left">
-            <a href="/privacy.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Umutekano w'amakuru" : "Privacy policy"}</a>
+            <a href="/privacy.html" className="min-h-8 font-medium text-[#d4d4d4] underline-offset-4 hover:text-white hover:underline">{rw ? "Umutekano w'amakuru" : "Privacy policy"}</a>
             <a href="https://wa.me/250796919900" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Ubufasha kuri WhatsApp" : "Help on WhatsApp"}</a>
           </nav>
         </div>
