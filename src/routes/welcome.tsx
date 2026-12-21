@@ -80,8 +80,8 @@ function WelcomePage() {
             <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-lg object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
-            <aside id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 border-t border-[#e5e5e5] pt-5 [animation:welcome-panel-in_420ms_cubic-bezier(.22,1,.36,1)_both] lg:ml-0 lg:min-h-[520px] lg:border-l lg:border-t-0 lg:pl-4 lg:pr-0 lg:pt-0 lg:translate-x-3">
-              <section className="min-h-[480px] rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.025)] sm:p-5">
+            <aside id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 border-t border-[#e5e5e5] pt-5 [animation:welcome-panel-in_420ms_cubic-bezier(.22,1,.36,1)_both] lg:ml-0 lg:min-h-0 lg:border-l lg:border-t-0 lg:pl-4 lg:pr-0 lg:pt-0 lg:translate-x-3">
+              <section className="min-h-0 rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.025)] sm:p-5">
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <h2 id="welcome-panel-title" className="text-2xl font-bold tracking-[-0.035em]">{rw ? "Shyiramo Ikayi Yange" : "Install Ikayi Yange"}</h2>
                   <button type="button" onClick={() => setShowInstall(false)} aria-label={rw ? "Funga amabwiriza" : "Close instructions"} className="grid size-9 shrink-0 place-items-center rounded-full text-[#5f6368] transition-colors hover:bg-[#f4f4f4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]">
