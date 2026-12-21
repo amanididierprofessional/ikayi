@@ -35,6 +35,13 @@ function WelcomePage() {
   }, [navigate]);
 
   useEffect(() => {
+    if (!showInstall) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setShowInstall(false); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showInstall]);
+
+  useEffect(() => {
     localStorage.setItem("iy-lang", lang);
     document.documentElement.lang = lang;
   }, [lang]);
@@ -47,9 +54,9 @@ function WelcomePage() {
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            <div className="inline-flex items-center gap-0.5 rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-0.5" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
+            <div className="inline-flex h-8 w-[76px] shrink-0 items-center gap-0.5 overflow-hidden rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-0.5" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
               {(["rw", "en"] as const).map((language) => (
-                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-7 min-w-9 rounded-full px-2 text-[10px] font-semibold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]", lang === language ? "bg-[#0d0d0d] text-white" : "text-[#5f6368] hover:bg-white")}>
+                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("h-full min-w-0 flex-1 rounded-full px-0 text-[10px] font-semibold leading-none tracking-wide transition-[background-color,color,transform] duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]", lang === language ? "bg-[#0d0d0d] text-white" : "text-[#5f6368] hover:bg-white")}>
                   {language.toUpperCase()}
                 </button>
               ))}
@@ -59,7 +66,7 @@ function WelcomePage() {
       </header>
       <main>
         <section className={cn("mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:items-start lg:gap-8", showInstall ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "grid-cols-1")}>
-          <style>{`@keyframes welcome-panel-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}`}</style>
+          <style>{`@keyframes welcome-panel-in{from{opacity:0;transform:translate3d(36px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes welcome-scrim-in{from{opacity:0}to{opacity:1}}`}</style>
           <div className={cn("min-w-0", !showInstall && "mx-auto w-full max-w-3xl")}>
             <div className={cn("py-2 sm:py-4", !showInstall && "text-center")}>
               <h1 className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[2.75rem]">
@@ -77,20 +84,23 @@ function WelcomePage() {
             <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-lg object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
-            <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-2xl border border-[#e5e5e5] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
-              <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#e5e5e5] pb-3">
-                <h2 id="welcome-panel-title" className="text-xl font-bold">
-                  {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
-                </h2>
-                <button type="button" onClick={() => setShowInstall(false)} aria-label={rw ? "Funga amabwiriza" : "Close instructions"} className="grid size-9 shrink-0 place-items-center rounded-full text-lg text-[#5f6368] hover:bg-[#f4f4f4]">×</button>
-              </div>
-              <p className="text-sm text-[#5f6368]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
-              <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
-                <li>{rw ? "Fungura Google Play Store." : "Open Google Play Store."}</li>
-                <li>{rw ? "Shakisha Ikayi Yange." : "Search for Ikayi Yange."}</li>
-                <li>{rw ? "Nimara kuboneka, kanda Install, hanyuma Open." : "Once it’s listed, tap Install, then Open."}</li>
-              </ol>
-            </section>
+            <div className="fixed inset-0 z-50" role="presentation">
+              <button type="button" aria-label={rw ? "Funga amabwiriza" : "Close instructions"} onClick={() => setShowInstall(false)} className="absolute inset-0 h-full w-full cursor-default bg-black/35 backdrop-blur-[2px] [animation:welcome-scrim-in_220ms_ease-out_both]" />
+              <aside id="welcome-side-panel" aria-labelledby="welcome-panel-title" role="dialog" aria-modal="true" className="absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col overflow-y-auto border-l border-[#e5e5e5] bg-white px-5 pb-8 pt-[max(20px,env(safe-area-inset-top))] shadow-2xl sm:px-7 [animation:welcome-panel-in_360ms_cubic-bezier(.22,1,.36,1)_both]">
+                <div className="mb-7 flex items-center justify-between gap-3 border-b border-[#e5e5e5] pb-4">
+                  <h2 id="welcome-panel-title" className="text-lg font-semibold tracking-[-0.02em]">{rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}</h2>
+                  <button type="button" onClick={() => setShowInstall(false)} aria-label={rw ? "Funga amabwiriza" : "Close instructions"} className="grid size-9 shrink-0 place-items-center rounded-full text-[#5f6368] transition-colors hover:bg-[#f4f4f4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                </div>
+                <p className="text-sm leading-relaxed text-[#5f6368]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
+                <ol className="mt-6 list-decimal space-y-4 pl-5 text-sm leading-relaxed">
+                  <li>{rw ? "Fungura Google Play Store." : "Open Google Play Store."}</li>
+                  <li>{rw ? "Shakisha Ikayi Yange." : "Search for Ikayi Yange."}</li>
+                  <li>{rw ? "Nimara kuboneka, kanda Install, hanyuma Open." : "Once it’s listed, tap Install, then Open."}</li>
+                </ol>
+              </aside>
+            </div>
           )}
         </section>
       </main>
