@@ -8,7 +8,7 @@ const GUIDE_SEEN = "ikayi-guide-seen";
 const steps = [
   { route: "/", target: "customers", rw: ["Abandimo amadeni", "Reba abantu bagufitiye amadeni."], en: ["Who owes you", "See the people who owe you money."] },
   { route: "/i-owe", target: "suppliers", rw: ["Abo ndimo amadeni", "Andika amadeni ufitiye abandi."], en: ["Who you owe", "Track the money you owe others."] },
-  { route: "/settings", target: "settings", rw: ["Igenamiterere", "Hindura ururimi n'uburyo amakuru abikwa."], en: ["Settings", "Change your language and backup preferences."] },
+  { route: "/settings", target: "settings", rw: ["Igenamiterere", "Hindura ururimi n'igenamiterere rya porogaramu."], en: ["Settings", "Change your language and manage your app settings."] },
   { route: "/", target: "add-person", rw: ["Ongeraho umuntu", "Kanda hano wandike umuntu n'ideni rye."], en: ["Add a person", "Start by adding a person and their debt."] },
 ] as const;
 
