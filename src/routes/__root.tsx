@@ -17,7 +17,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { maybeSendUsage, trackAppOpen, trackPageView } from "@/lib/usage";
-import { useConnectivity } from "@/hooks/use-connectivity";
 
 function NotFoundComponent() {
   return (
@@ -114,7 +113,6 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const online = useConnectivity(nativeBuild);
 
   useEffect(() => {
     if (nativeBuild) return;
@@ -152,7 +150,6 @@ function RootComponent() {
     };
   }, []);
 
-  useEffect(() => {
   const ledgerTab = path === "/" || path === "/i-owe" || path === "/settings";
 
   return (
