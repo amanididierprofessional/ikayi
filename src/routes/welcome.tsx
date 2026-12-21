@@ -56,14 +56,11 @@ function WelcomePage() {
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            <button type="button" onClick={() => showPanel("backup")} aria-pressed={panel === "backup"} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold hover:underline">
-              <Cloud className="size-4" aria-hidden="true" /> Cloud Backup
-            </button>
-            <button type="button" onClick={() => showPanel("recovery")} aria-controls="welcome-side-panel" aria-pressed={panel === "recovery"} className="min-h-11 px-2 text-sm font-semibold underline underline-offset-4">{rw ? "Wibagiwe PIN? Reba ubusabe" : "Forgot PIN? Check status"}</button>
-            <div className="flex rounded-sm border border-[#958575]" aria-label={rw ? "Ururimi" : "Language"}>
+            <button type="button" onClick={() => showPanel("recovery")} aria-controls="welcome-side-panel" aria-pressed={panel === "recovery"} className="min-h-11 px-2 text-sm font-semibold underline underline-offset-4">{rw ? "Wibagiwe PIN?" : "Forgot PIN?"}</button>
+            <div className="inline-flex items-center gap-1 rounded-full border border-[#d5c7bb] bg-[#f0e9e1] p-1 shadow-sm" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
               {(["rw", "en"] as const).map((language) => (
-                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-11 min-w-11 px-2 text-sm font-bold uppercase", lang === language && "bg-[#af3c12] text-white")}>
-                  {language}
+                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#af3c12]", lang === language ? "bg-[#af3c12] text-white shadow-sm" : "text-[#5d4d43] hover:bg-white")}>
+                  {language.toUpperCase()}
                 </button>
               ))}
             </div>
@@ -118,7 +115,7 @@ function WelcomePage() {
             <span className="text-base">Ikayi Yange</span>
           </Link>
           <nav aria-label={rw ? "Aho wahera" : "Footer links"} className="flex flex-col items-center gap-3 text-center text-sm sm:items-start sm:text-left">
-            <a href="/privacy.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Politiki y’ibanga" : "Privacy policy"}</a>
+            <a href="/privacy.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Umutekano w'amakuru" : "Privacy policy"}</a>
             <a href="/cloud-account-deletion.html" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Saba gusiba konti ya Cloud Backup" : "Request Cloud Backup account deletion"}</a>
             <a href="https://wa.me/250796919900" className="min-h-8 font-medium text-[#f1ddcc] underline-offset-4 hover:text-white hover:underline">{rw ? "Ubufasha kuri WhatsApp" : "Help on WhatsApp"}</a>
           </nav>
