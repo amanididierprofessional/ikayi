@@ -473,20 +473,20 @@ html, body, *, *::before, *::after { scrollbar-width: none; -ms-overflow-style: 
   max-width: 424px;
   height: 76px;
   padding: 8px;
-  border: 1px solid color-mix(in oklab, var(--ink-foreground) 15%, transparent);
+  border: 1px solid #0d0d0d;
   border-radius: 999px;
-  background: #35251e;
-  box-shadow: var(--shadow-card);
+  background: #0d0d0d;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }
 .ikayi-native-interface .bottom-nav-indicator {
   height: 58px;
-  background: #ff9a58;
+  background: #ffffff;
 }
 .ikayi-native-interface .bottom-nav-link {
-  color: #f2e3d8;
+  color: #ffffff;
 }
 .ikayi-native-interface .bottom-nav-link.is-active {
-  color: #2a180e;
+  color: #0d0d0d;
   background: transparent;
 }
 
