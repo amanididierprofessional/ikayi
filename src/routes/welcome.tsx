@@ -64,10 +64,12 @@ function WelcomePage() {
           <div className={cn("min-w-0 transition-[padding] duration-500 ease-out", showInstall ? "lg:pr-8" : "mx-auto w-full max-w-3xl")}>
             <div key={lang} className={cn("py-2 sm:py-4 [animation:welcome-language-in_280ms_cubic-bezier(.22,1,.36,1)_both]", !showInstall && "text-center")}>
               <h1 className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[2.75rem]">
-                {rw ? "Ikayi y’amadeni yawe, kuri telefone" : "Your credit book, on your phone"}
+                {rw ? "Ikayi yawe, ubu kuri telefone" : "Your notebook, now on your phone"}
               </h1>
               <p className={cn("mt-3 text-base leading-relaxed text-[#5f6368]", showInstall ? "max-w-lg" : "mx-auto max-w-xl")}>
-                {rw ? "Andika kandi ukurikirane amadeni y’iduka ryawe, n’igihe udafite murandasi." : "Record and track your shop’s debts, even when you’re offline."}
+                {rw
+                  ? "Andika kandi ukurikirane abakurimo amadeni n'amadeni yawe kuri telefone yawe."
+                  : "Record and keep track of people who owe you money and your debts, right from your phone."}
               </p>
               <div className={cn("mt-5 flex flex-wrap gap-2", !showInstall && "justify-center")}>
                 <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#0d0d0d] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#303030] active:scale-[0.98]">
@@ -78,19 +80,19 @@ function WelcomePage() {
             <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-lg object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
-            <aside id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 border-t border-[#e5e5e5] pt-5 [animation:welcome-panel-in_420ms_cubic-bezier(.22,1,.36,1)_both] lg:ml-0 lg:min-h-[620px] lg:border-l lg:border-t-0 lg:pl-4 lg:pr-0 lg:pt-0 lg:translate-x-3">
-              <section className="rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.025)] sm:p-5 min-h-[560px]">
-                <div className="mb-6 flex items-center justify-between gap-3">
+            <aside id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 border-t border-[#e5e5e5] pt-5 [animation:welcome-panel-in_420ms_cubic-bezier(.22,1,.36,1)_both] lg:ml-0 lg:min-h-[520px] lg:border-l lg:border-t-0 lg:pl-4 lg:pr-0 lg:pt-0 lg:translate-x-3">
+              <section className="min-h-[480px] rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.025)] sm:p-5">
+                <div className="mb-5 flex items-center justify-between gap-3">
                   <h2 id="welcome-panel-title" className="text-2xl font-bold tracking-[-0.035em]">{rw ? "Shyiramo Ikayi Yange" : "Install Ikayi Yange"}</h2>
                   <button type="button" onClick={() => setShowInstall(false)} aria-label={rw ? "Funga amabwiriza" : "Close instructions"} className="grid size-9 shrink-0 place-items-center rounded-full text-[#5f6368] transition-colors hover:bg-[#f4f4f4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
                   </button>
                 </div>
                 <p className="text-sm leading-relaxed text-[#5f6368]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
-                <ol className="mt-6 space-y-5 text-sm leading-relaxed">
-                  <li className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#0c8ce9] text-xs font-bold text-white">1</span><span className="pt-1">{rw ? "Fungura Google Play Store." : "Open Google Play Store."}</span></li>
-                  <li className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f24e1e] text-xs font-bold text-white">2</span><span className="pt-1">{rw ? "Shakisha Ikayi Yange." : "Search for Ikayi Yange."}</span></li>
-                  <li className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#0acf83] text-xs font-bold text-[#10251c]">3</span><span className="pt-1">{rw ? "Nimara kuboneka, kanda Install, hanyuma Open." : "Once it’s listed, tap Install, then Open."}</span></li>
+                <ol className="mt-5 space-y-4 text-sm leading-relaxed">
+                  <li className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1d9bf0] text-xs font-bold text-white">1</span><span className="pt-1">{rw ? "Fungura Google Play Store." : "Open Google Play Store."}</span></li>
+                  <li className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#ff5a5f] text-xs font-bold text-white">2</span><span className="pt-1">{rw ? "Shakisha Ikayi Yange." : "Search for Ikayi Yange."}</span></li>
+                  <li className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#58cc02] text-xs font-bold text-[#173500]">3</span><span className="pt-1">{rw ? "Nimara kuboneka, kanda Install, hanyuma Open." : "Once it’s listed, tap Install, then Open."}</span></li>
                 </ol>
               </section>
             </aside>
