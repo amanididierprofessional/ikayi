@@ -50,7 +50,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/i-owe': typeof IOweRoute
   '/install-android': typeof InstallAndroidRoute
   '/settings': typeof SettingsRoute
@@ -59,7 +58,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/i-owe': typeof IOweRoute
   '/install-android': typeof InstallAndroidRoute
   '/settings': typeof SettingsRoute
@@ -68,13 +66,13 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
+    '/' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
+  to: '/' | '/i-owe' | '/install-android' | '/settings' | '/welcome'
   id:
     | '__root__'
     | '/'
-    | '/admin'
+   
    
     | '/i-owe'
     | '/install-android'
