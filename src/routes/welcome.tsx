@@ -26,6 +26,7 @@ export const Route = createFileRoute("/welcome")({
 function WelcomePage() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<"rw" | "en">("rw");
+  const [showInstall, setShowInstall] = useState(false);
   const rw = lang === "rw";
 
   useEffect(() => {
@@ -59,7 +60,8 @@ function WelcomePage() {
         </div>
       </header>
       <main>
-        <section className="grid w-full gap-4 px-3 py-5 sm:px-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
+        <section className={cn("grid w-full gap-4 px-3 py-5 sm:px-5 lg:items-start lg:gap-5", showInstall ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "grid-cols-1")}>
+          <style>{`@keyframes welcome-panel-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}`}</style>
           <div className="min-w-0 rounded-sm border border-[#ded4ca] bg-white">
             <div className="p-5 sm:p-7">
               <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
@@ -69,30 +71,29 @@ function WelcomePage() {
                 {rw ? "Andika kandi ukurikirane amadeni y’iduka ryawe, n’igihe udafite murandasi." : "Record and track your shop’s debts, even when you’re offline."}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
-                <button type="button"  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
-                  <Smartphone className="size-4" aria-hidden="true" /> {rw ? "Uko ushyiramo app" : "How to install"}
+                <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
+                  <Smartphone className="size-4" aria-hidden="true" /> {showInstall ? (rw ? "Funga amabwiriza" : "Close instructions") : (rw ? "Uko ushyiramo app" : "How to install")}
                 </button>
               </div>
             </div>
             <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className="aspect-[2/1] w-full object-cover" />
           </div>
-          <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#ded4ca] pb-3">
-              <h2 id="welcome-panel-title" className="text-xl font-bold">
-                {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
-              </h2>
-            </div>
-            {(
-              <>
-                <p className="text-sm text-[#5d4d43]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
-                <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
-                  <li>{rw ? "Fungura Google Play Store." : "Open Google Play Store."}</li>
-                  <li>{rw ? "Shakisha Ikayi Yange." : "Search for Ikayi Yange."}</li>
-                  <li>{rw ? "Nimara kuboneka, kanda Install, hanyuma Open." : "Once it’s listed, tap Install, then Open."}</li>
-                </ol>
-              </>
-            )}
-          </section>
+          {showInstall && (
+            <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
+              <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#ded4ca] pb-3">
+                <h2 id="welcome-panel-title" className="text-xl font-bold">
+                  {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
+                </h2>
+                <button type="button" onClick={() => setShowInstall(false)} aria-label={rw ? "Funga amabwiriza" : "Close instructions"} className="grid size-9 shrink-0 place-items-center rounded-full text-lg text-[#5d4d43] hover:bg-[#f0e9e1]">×</button>
+              </div>
+              <p className="text-sm text-[#5d4d43]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
+              <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
+                <li>{rw ? "Fungura Google Play Store." : "Open Google Play Store."}</li>
+                <li>{rw ? "Shakisha Ikayi Yange." : "Search for Ikayi Yange."}</li>
+                <li>{rw ? "Nimara kuboneka, kanda Install, hanyuma Open." : "Once it’s listed, tap Install, then Open."}</li>
+              </ol>
+            </section>
+          )}
         </section>
       </main>
       <footer className="bg-[#302117] text-[#fff8ee]">
