@@ -62,10 +62,13 @@ export function SettingsPage() {
         <a href="/privacy.html" className="block min-h-11 py-2 text-sm font-medium underline underline-offset-4">{rw ? "Umutekano w'amakuru" : "Privacy policy"}</a>
       </section>
 
-      <section className="border-t pt-5">
-        <p className="mb-3 text-center text-xs text-muted-foreground">{t("contactDev")}</p>
-        <div className="flex justify-center gap-3">
-          <Button asChild variant="outline" className="rounded-full"><a href="tel:0796919900"><Phone className="size-4" />{rw ? "Hamagara" : "Call"}</a></Button>
+      <section className="space-y-3 rounded-2xl border bg-card p-4">
+        <div className="text-center">
+          <h2 className="text-sm font-bold">{rw ? "Ukeneye ubufasha cyangwa ufite igitekerezo?" : "Need help or have a suggestion?"}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{rw ? "Twishimiye kukumva. Twandikire cyangwa uduhamagare." : "We'd love to hear from you. Message or call us anytime."}</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button asChild variant="outline" className="rounded-full"><a href="tel:+250796919900"><Phone className="size-4" />+250 796 919 900</a></Button>
           <Button asChild variant="outline" className="rounded-full border-success/40 text-success hover:bg-success/10"><a href="https://wa.me/250796919900" target="_blank" rel="noreferrer"><MessageCircle className="size-4" />WhatsApp</a></Button>
         </div>
       </section>
