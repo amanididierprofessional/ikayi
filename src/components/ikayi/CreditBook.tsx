@@ -11,6 +11,7 @@ import {
   CalendarDays,
   WalletCards,
   Download,
+  Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,12 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
   const [removing, setRemoving] = useState<Party | null>(null);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+
+  useEffect(() => {
+    const onBack = () => { setOpenId(null); setHistory(false); };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
 
   const parties = useLiveQuery(() => db.parties.where("kind").equals(kind).toArray(), [kind]);
   const debts = useLiveQuery(() => db.debts.toArray(), []);
@@ -166,7 +173,17 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
               })),
             ].sort((a, b) => a.at - b.at);
             const shown = history && openId === r.p.id ? txs : txs.slice(-4);
-            const toggle = () => { setOpenId(open ? null : r.p.id); setHistory(false); };
+            const toggle = () => {
+              if (open) {
+                setOpenId(null);
+                setHistory(false);
+                if ((window.history.state as { ikayiProfile?: number } | null)?.ikayiProfile) window.history.back();
+              } else {
+                window.history.pushState({ ikayiProfile: r.p.id }, "");
+                setOpenId(r.p.id);
+                setHistory(false);
+              }
+            };
             return (
               <li key={r.p.id} className="cursor-pointer rounded-2xl bg-card p-3 shadow-card"
                 onClick={(event) => {
@@ -190,6 +207,10 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
                   <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground ${open ? "rotate-180" : ""}`} />
                 </Button>
                 {open && (
+                  <>
+                  <Button type="button" variant="outline" size="icon" className="absolute left-[46px] top-[7px] z-10 size-7 rounded-full border bg-background text-foreground shadow-sm" aria-label={rw ? "Hindura umuntu" : "Edit person"} title={rw ? "Hindura" : "Edit"} onClick={() => setForm({ type: "edit", party: r.p })}>
+                    <Pencil className="size-3.5" />
+                  </Button>
                   <div id={`record-${r.p.id}`} className="mt-3 space-y-3 border-t pt-3">
                     <ul className="space-y-2">
                       {shown.map((tx) => (
@@ -221,10 +242,6 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
                       <Button variant="outline" className="h-11 min-w-0 flex-1 rounded-full px-2 text-xs" onClick={() => setForm({ type: "debt", party: r.p })}>{t("addDebtLbl")}</Button>
                       <Button variant="ghost" size="icon" className="h-11 shrink-0 rounded-full text-destructive" title={rw ? "Siba umuntu" : "Delete person"} aria-label={rw ? "Siba umuntu" : "Delete person"} onClick={() => setRemoving(r.p)}><Trash2 /></Button>
                     </div>
-                    <Button type="button" variant="ghost" className="h-9 w-full rounded-full text-xs"
-                      onClick={() => setForm({ type: "edit", party: r.p })}>
-                      {t("edit")}
-                    </Button>
                     {kind === "customer" && r.p.phone && (
                       <div className="flex gap-2">
                         <Button type="button" variant="outline" className="h-11 flex-1 rounded-full border-success/40 text-success hover:bg-success/10" onClick={() => reminder(r.p, r.balance, "wa")}><MessageCircle className="size-4" />WhatsApp</Button>
@@ -232,6 +249,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
                       </div>
                     )}
                   </div>
+                  </>
                 )}
               </li>
             );
@@ -273,7 +291,7 @@ export function CreditBook({ kind }: { kind: PartyKind }) {
           type="button"
           data-guide-target="add-person"
           onClick={() => setForm({ type: "person" })}
-          className="pointer-events-auto h-12 w-full max-w-[calc(448px-2rem)] rounded-full bg-[#E66719] text-[#24140B] shadow-lg hover:bg-[#F2782D]"
+          className="pointer-events-auto h-12 w-full max-w-[calc(448px-2rem)] rounded-full bg-[#E66719] text-white shadow-lg hover:bg-[#F2782D] [&_svg]:text-white"
         >
           <Plus className="size-5" />
           {t("addParty")}
