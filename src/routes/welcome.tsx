@@ -60,23 +60,23 @@ function WelcomePage() {
         </div>
       </header>
       <main>
-        <section className={cn("grid w-full gap-4 px-3 py-5 sm:px-5 lg:items-start lg:gap-5", showInstall ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "grid-cols-1")}>
+        <section className={cn("grid w-full gap-4 px-3 py-8 sm:px-5 lg:items-start lg:gap-5", showInstall ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "grid-cols-1")}>
           <style>{`@keyframes welcome-panel-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}`}</style>
-          <div className="min-w-0 rounded-sm border border-[#ded4ca] bg-white">
-            <div className="p-5 sm:p-7">
+          <div className={cn("min-w-0 rounded-sm border border-[#ded4ca] bg-white transition-[max-width] duration-300", showInstall ? "w-full" : "mx-auto w-full max-w-3xl")}>
+            <div className={cn("p-5 sm:p-8", !showInstall && "text-center")}>
               <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
                 {rw ? "Ikayi y’amadeni yawe, kuri telefone" : "Your credit book, on your phone"}
               </h1>
-              <p className="mt-3 max-w-lg text-base leading-relaxed text-[#5d4d43]">
+              <p className={cn("mt-3 text-base leading-relaxed text-[#5d4d43]", showInstall ? "max-w-lg" : "mx-auto max-w-xl")}>
                 {rw ? "Andika kandi ukurikirane amadeni y’iduka ryawe, n’igihe udafite murandasi." : "Record and track your shop’s debts, even when you’re offline."}
               </p>
-              <div className="mt-5 flex flex-wrap gap-2">
+              <div className={cn("mt-5 flex flex-wrap gap-2", !showInstall && "justify-center")}>
                 <button type="button" onClick={() => setShowInstall((open) => !open)} aria-expanded={showInstall} aria-controls="welcome-side-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-[#af3c12] px-4 py-2 text-sm font-bold text-white hover:bg-[#89300f]">
                   <Smartphone className="size-4" aria-hidden="true" /> {showInstall ? (rw ? "Funga amabwiriza" : "Close instructions") : (rw ? "Uko ushyiramo app" : "How to install")}
                 </button>
               </div>
             </div>
-            <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className="aspect-[2/1] w-full object-cover" />
+            <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("w-full object-cover", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
             <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-5 [animation:welcome-panel-in_320ms_cubic-bezier(.2,.8,.2,1)_both]">
