@@ -47,9 +47,10 @@ function WelcomePage() {
             <img src={logo} width="36" height="36" alt="" className="size-9 rounded-md" /> Ikayi Yange
           </Link>
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
-            <div className="inline-flex h-8 w-[76px] shrink-0 items-center gap-0.5 overflow-hidden rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-0.5" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
+            <div className="relative inline-flex h-8 w-[76px] shrink-0 items-center overflow-hidden rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-0.5" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
+              <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-[#0d0d0d] transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]", lang === "en" && "translate-x-full")} />
               {(["rw", "en"] as const).map((language) => (
-                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("h-full min-w-0 flex-1 rounded-full px-0 text-[10px] font-semibold leading-none tracking-wide transition-[background-color,color,transform] duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]", lang === language ? "bg-[#0d0d0d] text-white" : "text-[#5f6368] hover:bg-white")}>
+                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("relative z-10 h-full min-w-0 flex-1 rounded-full px-0 text-[10px] font-semibold leading-none tracking-wide transition-colors duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]", lang === language ? "text-white" : "text-[#5f6368] hover:text-[#0d0d0d]")}>
                   {language.toUpperCase()}
                 </button>
               ))}
@@ -58,7 +59,7 @@ function WelcomePage() {
         </div>
       </header>
       <main>
-        <section className={cn("mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:items-start lg:gap-0", showInstall ? "lg:grid-cols-[minmax(0,1.85fr)_minmax(260px,0.62fr)]" : "grid-cols-1")}>
+        <section className={cn("mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:items-start lg:gap-0", showInstall ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.78fr)]" : "grid-cols-1")}>
           <style>{`@keyframes welcome-panel-in{from{opacity:0;transform:translate3d(22px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes welcome-language-in{from{opacity:0;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}`}</style>
           <div className={cn("min-w-0 transition-[padding] duration-500 ease-out", showInstall ? "lg:pr-8" : "mx-auto w-full max-w-3xl")}>
             <div key={lang} className={cn("py-2 sm:py-4 [animation:welcome-language-in_280ms_cubic-bezier(.22,1,.36,1)_both]", !showInstall && "text-center")}>
@@ -77,7 +78,7 @@ function WelcomePage() {
             <img src="/checkout-shop.jpg" alt="" width="960" height="640" fetchPriority="high" className={cn("mt-5 block w-full rounded-lg object-cover shadow-sm", showInstall ? "aspect-[2/1]" : "aspect-[16/9]")} />
           </div>
           {showInstall && (
-            <aside id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 border-t border-[#e5e5e5] pt-5 [animation:welcome-panel-in_420ms_cubic-bezier(.22,1,.36,1)_both] lg:ml-0 lg:min-h-[620px] lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+            <aside id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 border-t border-[#e5e5e5] pt-5 [animation:welcome-panel-in_420ms_cubic-bezier(.22,1,.36,1)_both] lg:ml-0 lg:min-h-[620px] lg:border-l lg:border-t-0 lg:pl-4 lg:pr-0 lg:pt-0 lg:translate-x-3">
               <section className="rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.025)] sm:p-5 min-h-[560px]">
                 <div className="mb-6 flex items-center justify-between gap-3">
                   <h2 id="welcome-panel-title" className="text-2xl font-bold tracking-[-0.035em]">{rw ? "Shyiramo Ikayi Yange" : "Install Ikayi Yange"}</h2>
