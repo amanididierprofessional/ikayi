@@ -4,43 +4,37 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#faf8f5">
 <title>Umutekano w'amakuru | Ikayi Yange</title><link rel="icon" href="/feather-app-icon-192.png">
 <style>
-:root{color-scheme:light;background:#faf8f5;color:#291c15;font:16px/1.75 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{width:min(100% - 32px,760px);margin:auto;padding:22px 0 52px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0 18px;border-bottom:1px solid #ded4ca}.brand{display:inline-flex;align-items:center;gap:11px;color:#291c15;text-decoration:none;font-weight:800}.brand img{width:40px;height:40px;border-radius:10px}
-.language{display:inline-flex;gap:4px;padding:4px;border:1px solid #ded4ca;border-radius:999px;background:#f0e9e1}.language button{min-width:48px;min-height:38px;border:0;border-radius:999px;background:transparent;color:#5d4d43;font-size:12px;font-weight:800;cursor:pointer}.language button[aria-pressed=true]{background:#af3c12;color:#fff;box-shadow:0 1px 3px #291c1533}
-article{padding:16px 0 8px}h1{margin:22px 0 12px;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.2;letter-spacing:-.035em}h2{margin:30px 0 8px;font-size:1.16rem;line-height:1.35}p{margin:10px 0;color:#57483e}a{color:#963711;text-underline-offset:4px}
-.back{display:inline-flex;align-items:center;gap:8px;min-height:42px;margin-top:28px;padding:0 15px;border:1px solid #d8c9bc;border-radius:999px;color:#39271c;text-decoration:none;font-size:14px;font-weight:700;transition:background .15s,border-color .15s}.back:hover{background:#f0e9e1;border-color:#bca99a}
-a:focus-visible,button:focus-visible{outline:2px solid #af3c12;outline-offset:4px}[hidden]{display:none!important}
+:root{color-scheme:light;background:#faf8f5;color:#291c15;font:16px/1.7 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{width:min(100% - 32px,760px);margin:auto;padding:18px 0 52px}
+header{padding:4px 0 18px;border-bottom:1px solid #ded4ca}.back{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid #d8c9bc;border-radius:999px;color:#39271c;text-decoration:none;font-size:14px;font-weight:700}.back:hover{background:#f0e9e1}
+.language{display:flex;justify-content:flex-end;gap:4px;margin:18px 0 8px}.language button{min-width:48px;min-height:36px;border:1px solid #ded4ca;border-radius:999px;background:#f0e9e1;color:#5d4d43;font-size:12px;font-weight:800;cursor:pointer}.language button[aria-pressed=true]{background:#af3c12;color:#fff;border-color:#af3c12}
+h1{margin:12px 0;font-size:clamp(1.9rem,6vw,2.5rem);line-height:1.2;letter-spacing:-.035em}h2{margin:25px 0 6px;font-size:1.12rem;line-height:1.35}p{margin:8px 0;color:#57483e}a{color:#963711}a:focus-visible,button:focus-visible{outline:2px solid #af3c12;outline-offset:4px}[hidden]{display:none!important}
 </style></head><body><main>
-<header><a class="brand" href="/welcome"><img src="/feather-app-icon-192.png" alt=""><span>Ikayi Yange</span></a><div class="language" role="group" aria-label="Hitamo ururimi"><button type="button" data-lang="rw" aria-pressed="true">RW</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></header>
+<header><a class="back" href="/welcome"><span aria-hidden="true">←</span><span id="back-label">Subira ku rubuga</span></a></header>
+<div class="language" role="group" aria-label="Hitamo ururimi"><button type="button" data-lang="rw" aria-pressed="true">RW</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
 <article id="policy-rw" lang="rw">
 <h1>Umutekano w'amakuru</h1>
-<p>Ikayi Yange ni porogaramu yubuntu igufasha kwandika no gukurikirana amadeni n'ubwishyu. Twubaha amakuru yawe kandi tugamije gukusanya gusa amakuru akenewe kugira ngo porogaramu ikore.</p>
-<h2>Amakuru abikwa muri telefone yawe</h2>
-<p>Amakuru wandika mu ikayi, arimo amazina n'imibare ya telefone by'abakiriya cyangwa abatanga ibicuruzwa, ibisobanuro by'imyenda, amafaranga, ubwishyu n'amatariki, abikwa muri telefone yawe. Porogaramu ishobora gukoreshwa nta murandasi kandi ntisaba ko wohereza ayo makuru kuri internet kugira ngo uyikoreshe.</p>
-<h2>Uko ukoresha amakuru yawe</h2>
-<p>Amakuru abikwa muri telefone akoreshwa mu kukwereka urutonde rw'abo urimo amadeni n'abo bakurimo, kubara amafaranga asigaye no gukora raporo ushobora kubika cyangwa gusangiza abandi. Raporo ya PDF ukora ibikwa cyangwa igasangizwa uko ubyihitiyemo.</p>
-<h2>Imikoreshereze ya porogaramu</h2><p>Porogaramu ishobora kohereza imibare rusange y'imikoreshereze, nk'umubare w'amapaji yafunguwe, gufungura porogaramu n'ibikorwa byakozwe, hamwe n'ikiranga igikoresho n'ikiranga konti, kugira ngo tunoze serivisi. Aya makuru ntarimo amazina, nimero za telefone cyangwa amafaranga wanditse mu ikayi.</p>\n<h2>Serivisi zo hanze</h2>
-<p>Urubuga rwacu rwakirwa na Vercel. Iyo uhisemo kuvugana n'ubufasha ukoresheje WhatsApp cyangwa telefone, amakuru wohereza anyura muri serivisi wahisemo. Ntushyiremo amakuru y'ibanga udashaka gusangiza izo serivisi.</p>
-<h2>Uburenganzira bwawe no gusiba amakuru</h2>
-<p>Ushobora kureba no guhindura amakuru wanditse muri porogaramu. Ushobora no gukoresha uburyo bwa Settings bwo gusiba amakuru abitswe muri telefone yawe. Gusiba amakuru kuri telefone ntibishobora gusubizwa inyuma keretse ubanje kubika kopi ya raporo yawe.</p>
-<h2>Impinduka kuri ubu busobanuro</h2><p>Dushobora kuvugurura ubu busobanuro igihe porogaramu cyangwa uburyo dukoresha amakuru bihindutse. Impinduka zizashyirwa kuri uru rupapuro.</p>
-<h2>Tuvugishe</h2><p>Niba ufite ikibazo kijyanye n'umutekano w'amakuru yawe, <a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">vugana n'ubufasha bwa Ikayi Yange kuri WhatsApp</a>.</p>
+<p>Ikayi Yange ni porogaramu yubuntu yo kwandika no gukurikirana amadeni n'ubwishyu. Twubaha ubuzima bwite bwawe.</p>
+<h2>Amakuru yawe</h2>
+<p>Amakuru wandika mu ikayi, harimo amazina, nimero za telefone, imyenda n'amafaranga, abikwa muri telefone yawe. Porogaramu ikora nta murandasi kandi ayo makuru ntasabwa koherezwa kuri internet kugira ngo uyikoreshe.</p>
+<h2>Imikoreshereze ya porogaramu</h2>
+<p>Dushobora gukusanya imibare y'ibanze y'imikoreshereze, nk'amapaji yafunguwe n'ibikorwa byakozwe, hamwe n'ibiranga igikoresho na konti, kugira ngo tunoze porogaramu. Ntikusanya amakuru y'amadeni wanditse mu ikayi.</p>
+<h2>Gusiba amakuru</h2>
+<p>Ushobora kureba no guhindura ibyo wanditse. Koresha Settings kugira ngo usibe amakuru abitswe muri telefone yawe. Banza ubike kopi ya raporo niba ushaka kuyigumana; gusiba ntibishobora gusubizwa inyuma.</p>
+<h2>Ubufasha</h2>
+<p>Ku bibazo bijyanye n'amakuru yawe, <a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">twandikire kuri WhatsApp</a>.</p>
 </article>
 <article id="policy-en" lang="en" hidden>
 <h1>Privacy policy</h1>
-<p>Ikayi Yange is a free app that helps you record and keep track of debts and repayments. We respect your privacy and aim to collect only the information needed to make the app work.</p>
-<h2>Information stored on your phone</h2>
-<p>Information you enter in your ledger—including customer or supplier names and phone numbers, debt descriptions, amounts, repayments and dates—is stored on your phone. The app works offline and does not require you to upload these records to the internet to use it.</p>
-<h2>How your information is used</h2>
-<p>Information stored on your phone is used to show who owes you and whom you owe, calculate outstanding amounts, and create reports that you can save or share. Any PDF report you create is saved or shared at your direction.</p>
-<h2>App usage information</h2><p>The app may send basic usage counts, such as pages viewed, app opens and action types, together with a device identifier and account identifier, to help us improve the service. These events do not include names, phone numbers or amounts entered in your ledger.</p>\n<h2>Third-party services</h2>
-<p>Our website is hosted by Vercel. If you choose to contact support by WhatsApp or phone, the information you send is handled by the service you choose. Avoid sharing information you do not want those services to receive.</p>
-<h2>Your choices and deleting information</h2>
-<p>You can view and edit the information you enter in the app. You can also use Settings to clear information stored on your phone. Clearing your on-device information cannot be undone unless you have separately saved a copy of your report.</p>
-<h2>Changes to this policy</h2><p>We may update this policy when the app or our data practices change. Updates will be published on this page.</p>
-<h2>Contact us</h2><p>If you have questions about your privacy, <a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">contact Ikayi Yange support on WhatsApp</a>.</p>
+<p>Ikayi Yange is a free app for recording and tracking debts and repayments. We respect your privacy.</p>
+<h2>Your information</h2>
+<p>Ledger entries, including names, phone numbers, debts and amounts, are stored on your phone. The app works offline and does not require you to upload these records to use it.</p>
+<h2>App usage</h2>
+<p>We may collect basic usage information, such as pages viewed and actions taken, together with device and account identifiers, to improve the app. This does not include the debt records you enter in your ledger.</p>
+<h2>Deleting your information</h2>
+<p>You can view and edit your entries. Use Settings to clear information stored on your phone. Save a copy of any report you want to keep first; clearing your data cannot be undone.</p>
+<h2>Contact</h2>
+<p>For questions about your information, <a href="https://wa.me/250796919900" target="_blank" rel="noopener noreferrer">contact us on WhatsApp</a>.</p>
 </article>
-<a class="back" href="/welcome"><span aria-hidden="true">←</span><span id="back-label">Subira ku rubuga</span></a>
 </main><script>
 const rw=document.getElementById("policy-rw"),en=document.getElementById("policy-en"),buttons=document.querySelectorAll("[data-lang]"),backLabel=document.getElementById("back-label");
 function setLanguage(language){const isRw=language==="rw";rw.hidden=!isRw;en.hidden=isRw;document.documentElement.lang=language;document.title=isRw?"Umutekano w'amakuru | Ikayi Yange":"Privacy policy | Ikayi Yange";backLabel.textContent=isRw?"Subira ku rubuga":"Back to website";buttons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.lang===language)));try{localStorage.setItem("iy-lang",language)}catch{}}
