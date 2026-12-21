@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
       { title: "Ikayi Yange" },
       {
         name: "description",
-        content: "Ikayi Yange: andika amadeni, ubwishyu, cloud sync.",
+        content: "Ikayi Yange: andika kandi ukurikirane amadeni n'ubwishyu, ku buntu.",
       },
     ],
   }),
