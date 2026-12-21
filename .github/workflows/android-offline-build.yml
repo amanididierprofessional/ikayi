@@ -79,7 +79,7 @@ jobs:
           grep -F "Share.share" src/lib/credit-report.ts
           grep -F "height: calc(84px + env(safe-area-inset-bottom))" src/styles.css
           grep -F "bottom-[calc(100px+env(safe-area-inset-bottom))]" src/components/ikayi/CreditBook.tsx
-          grep -F "bg-[#E66719] text-[#24140B]" src/components/ikayi/CreditBook.tsx
+          grep -F "bg-[#E66719] text-white" src/components/ikayi/CreditBook.tsx
           grep -F 'navigate({ to: "/", replace: true })' src/routes/welcome.tsx
           grep -F "values-night" scripts/fix-android-startup.mjs
 
