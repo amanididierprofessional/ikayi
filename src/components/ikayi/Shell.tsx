@@ -1,15 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookUser, HandCoins, Settings2, Wifi, WifiOff } from "lucide-react";
+import { BookUser, HandCoins, Settings2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { useConnectivity } from "@/hooks/use-connectivity";
 
 const logo = "/feather-app-icon-192.png";
 
 export function Shell({ children }: { children: ReactNode }) {
   const { lang, setLang, t } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const online = useConnectivity();
 
   const tabs = [
     { to: "/" as const, label: t("owesMe"), icon: BookUser },
@@ -76,10 +74,6 @@ export function Shell({ children }: { children: ReactNode }) {
           <img src={logo} alt="" width="44" height="44" loading="eager" decoding="async" fetchPriority="high" className="size-11 shrink-0 rounded-xl" />
           <div className="min-w-0">
             <h1 className="truncate text-lg font-bold leading-tight">Ikayi Yange</h1>
-            <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              {online ? <Wifi className="size-3 shrink-0 text-emerald-600" /> : <WifiOff className="size-3 shrink-0" />}
-              <span className="truncate">{online ? "Online" : lang === "rw" ? "Nta murandasi" : "Offline"}</span>
-            </p>
           </div>
         </div>
         <div className="flex h-9 shrink-0 items-center rounded-full border bg-card p-0.5 shadow-sm" role="group" aria-label="Toggle language">
