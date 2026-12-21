@@ -27,8 +27,6 @@ function WelcomePage() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<"rw" | "en">("rw");
   const rw = lang === "rw";
-  const [panel, setPanel] = useState<"install">("install");
-  const panelHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (Capacitor.isNativePlatform() || isNativePlatform()) {
@@ -80,7 +78,7 @@ function WelcomePage() {
           </div>
           <section id="welcome-side-panel" aria-labelledby="welcome-panel-title" className="min-w-0 rounded-sm border border-[#ded4ca] bg-white p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#ded4ca] pb-3">
-              <h2 ref={panelHeading} tabIndex={-1} id="welcome-panel-title" className="text-xl font-bold">
+              <h2 id="welcome-panel-title" className="text-xl font-bold">
                 {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
               </h2>
             </div>
