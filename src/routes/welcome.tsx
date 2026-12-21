@@ -50,7 +50,7 @@ function WelcomePage() {
           <nav aria-label={rw ? "Amapaji" : "Site navigation"} className="flex flex-wrap items-center gap-2 sm:gap-5">
             <div className="inline-flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-[#f4f4f4] p-1" role="group" aria-label={rw ? "Hitamo ururimi" : "Choose language"}>
               {(["rw", "en"] as const).map((language) => (
-                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#af3c12]", lang === language ? "bg-[#af3c12] text-white shadow-sm" : "text-[#5f6368] hover:bg-white")}>
+                <button key={language} type="button" onClick={() => setLang(language)} aria-pressed={lang === language} className={cn("min-h-9 min-w-12 rounded-full px-3 text-xs font-extrabold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d0d0d]", lang === language ? "bg-[#0d0d0d] text-white" : "text-[#5f6368] hover:bg-white")}>
                   {language.toUpperCase()}
                 </button>
               ))}
@@ -66,7 +66,7 @@ function WelcomePage() {
               <h1 className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[2.75rem]">
                 {rw ? "Ikayi y’amadeni yawe, kuri telefone" : "Your credit book, on your phone"}
               </h1>
-              <p className={cn("mt-3 text-base leading-relaxed text-[#5d4d43]", showInstall ? "max-w-lg" : "mx-auto max-w-xl")}>
+              <p className={cn("mt-3 text-base leading-relaxed text-[#5f6368]", showInstall ? "max-w-lg" : "mx-auto max-w-xl")}>
                 {rw ? "Andika kandi ukurikirane amadeni y’iduka ryawe, n’igihe udafite murandasi." : "Record and track your shop’s debts, even when you’re offline."}
               </p>
               <div className={cn("mt-5 flex flex-wrap gap-2", !showInstall && "justify-center")}>
@@ -83,9 +83,9 @@ function WelcomePage() {
                 <h2 id="welcome-panel-title" className="text-xl font-bold">
                   {rw ? "Shyiramo kuri Google Play" : "Install from Google Play"}
                 </h2>
-                <button type="button" onClick={() => setShowInstall(false)} aria-label={rw ? "Funga amabwiriza" : "Close instructions"} className="grid size-9 shrink-0 place-items-center rounded-full text-lg text-[#5d4d43] hover:bg-[#f0e9e1]">×</button>
+                <button type="button" onClick={() => setShowInstall(false)} aria-label={rw ? "Funga amabwiriza" : "Close instructions"} className="grid size-9 shrink-0 place-items-center rounded-full text-lg text-[#5f6368] hover:bg-[#f4f4f4]">×</button>
               </div>
-              <p className="text-sm text-[#5d4d43]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
+              <p className="text-sm text-[#5f6368]">{rw ? "Ikayi Yange iracyategurwa kujya kuri Google Play." : "Ikayi Yange is coming to Google Play."}</p>
               <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
                 <li>{rw ? "Fungura Google Play Store." : "Open Google Play Store."}</li>
                 <li>{rw ? "Shakisha Ikayi Yange." : "Search for Ikayi Yange."}</li>
