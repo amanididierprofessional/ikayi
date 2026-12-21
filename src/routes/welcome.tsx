@@ -41,7 +41,7 @@ function WelcomePage() {
   }, [lang]);
 
   return (
-    <div className="min-h-dvh bg-[#faf8f4] text-[#251911]">
+    <div className="min-h-dvh bg-white text-[#251911]">
       <header className="border-b border-[#d5c7bb]">
         <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
           <Link to="/welcome" className="inline-flex min-h-11 items-center gap-2 font-bold">
