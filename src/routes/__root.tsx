@@ -128,6 +128,28 @@ function RootComponent() {
     return () => media.removeEventListener("change", applyTheme);
   }, []);
 
+  // Keep a guarded native history entry so Android's system Back button
+  // returns through app navigation instead of closing the WebView at the root.
+  useEffect(() => {
+    if (!nativeBuild) return;
+
+    const current = (window.history.state && typeof window.history.state === "object")
+      ? window.history.state as Record<string, unknown>
+      : {};
+    window.history.replaceState({ ...current, ikayiRootEntry: true }, "", window.location.href);
+    window.history.pushState({ ...current, ikayiBackGuard: true }, "", window.location.href);
+
+    const restoreRootGuard = () => {
+      const state = window.history.state as Record<string, unknown> | null;
+      if (state?.ikayiRootEntry) {
+        window.history.pushState({ ...state, ikayiBackGuard: true }, "", window.location.href);
+      }
+    };
+
+    window.addEventListener("popstate", restoreRootGuard);
+    return () => window.removeEventListener("popstate", restoreRootGuard);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
